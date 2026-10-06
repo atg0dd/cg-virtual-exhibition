@@ -1,0 +1,16 @@
+# build output
+build/
+cmake-build-*/
+out/
+
+# IDE / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# compiled
+*.o
+*.a
+*.dylib
+*.exe
