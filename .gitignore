@@ -14,3 +14,5 @@ out/
 *.a
 *.dylib
 *.exe
+
+.cache/
