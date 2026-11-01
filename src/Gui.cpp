@@ -41,6 +41,15 @@ void endFrame()
 bool wantsMouse()    { return ImGui::GetIO().WantCaptureMouse; }
 bool wantsKeyboard() { return ImGui::GetIO().WantCaptureKeyboard; }
 
+void setMouseEnabled(bool enabled)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    if (enabled)
+        io.ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
+    else
+        io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
+}
+
 static const char* titleOf(const Exhibit& e)
 {
     return e.info.title.empty() ? "(untitled)" : e.info.title.c_str();
@@ -61,6 +70,8 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
         ImGui::Text("Yaw %.0f   Pitch %.0f", camera.yaw, camera.pitch);
         ImGui::SliderFloat("FOV", &camera.fov, 30.0f, 90.0f, "%.0f deg");
         ImGui::SliderFloat("Speed", &camera.speed, 0.5f, 10.0f, "%.1f m/s");
+        ImGui::SliderFloat("Turn speed", &camera.turnSpeed, 20.0f, 240.0f, "%.0f deg/s");
+        ImGui::SliderFloat("Mouse sens.", &camera.sensitivity, 0.02f, 0.5f, "%.2f");
     }
 
     if (ImGui::CollapsingHeader("Room light", ImGuiTreeNodeFlags_DefaultOpen))
@@ -143,7 +154,7 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
 
     ImGui::Separator();
     ImGui::Checkbox("Show help (H)", &showHelp);
-    ImGui::TextDisabled("Tab hides all UI");
+    ImGui::TextDisabled("Tab hides all UI  |  M = mouse look");
 
     ImGui::End();
 }

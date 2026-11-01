@@ -162,13 +162,18 @@ void App::onKey(int key)
 {
     if (key == GLFW_KEY_ESCAPE)
     {
-        glfwSetWindowShouldClose(m_window, true);
+        if (m_mouseLook)
+            m_mouseLook = false;   // first Esc only gives the cursor back
+        else
+            glfwSetWindowShouldClose(m_window, true);
         return;
     }
     if (gui::wantsKeyboard())   // typing into an ImGui field
         return;
 
-    if (key == GLFW_KEY_H)
+    if (key == GLFW_KEY_M)
+        m_mouseLook = !m_mouseLook;
+    else if (key == GLFW_KEY_H)
         m_showHelp = !m_showHelp;
     else if (key == GLFW_KEY_TAB)
         m_showUi = !m_showUi;
@@ -182,18 +187,24 @@ void App::onKey(int key)
 
 void App::processInput(float deltaTime)
 {
-    // Mouse look while the right button is held (unless the click started on a GUI window)
+    // Mouse look: always in mouse-look mode (M), or while the right button is held
+    // (unless that click started on a GUI window). The cursor is hidden and captured meanwhile.
     const bool rightDown = glfwGetMouseButton(m_window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
-    if (rightDown && !m_looking && !gui::wantsMouse())
+    const bool wantLook = m_mouseLook || (rightDown && (m_looking || !gui::wantsMouse()));
+    if (wantLook && !m_looking)
     {
         m_looking = true;
         glfwSetInputMode(m_window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        if (glfwRawMouseMotionSupported())
+            glfwSetInputMode(m_window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);   // no OS mouse acceleration
         glfwGetCursorPos(m_window, &m_lastX, &m_lastY);
+        gui::setMouseEnabled(false);
     }
-    else if (!rightDown && m_looking)
+    else if (!wantLook && m_looking)
     {
         m_looking = false;
         glfwSetInputMode(m_window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+        gui::setMouseEnabled(true);
     }
 
     if (m_looking)
@@ -216,6 +227,13 @@ void App::processInput(float deltaTime)
         if (down(GLFW_KEY_D)) m_camera.move(CameraMove::Right,    deltaTime, fast);
         if (down(GLFW_KEY_E)) m_camera.move(CameraMove::Up,       deltaTime, fast);
         if (down(GLFW_KEY_Q)) m_camera.move(CameraMove::Down,     deltaTime, fast);
+
+        // Arrow keys turn the head
+        const float turn = m_camera.turnSpeed * deltaTime;
+        if (down(GLFW_KEY_LEFT))  m_camera.turn(-turn, 0.0f);
+        if (down(GLFW_KEY_RIGHT)) m_camera.turn( turn, 0.0f);
+        if (down(GLFW_KEY_UP))    m_camera.turn(0.0f,  turn);
+        if (down(GLFW_KEY_DOWN))  m_camera.turn(0.0f, -turn);
     }
 
     // Stay inside the room

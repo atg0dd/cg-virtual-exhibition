@@ -48,6 +48,7 @@ private:
     bool m_showUi = true;
     bool m_showHelp = true;
 
-    bool m_looking = false;   // right mouse held -> mouse look
+    bool m_mouseLook = false; // M toggles: mouse turns the camera without holding a button
+    bool m_looking = false;   // cursor currently captured (mouse-look mode or right mouse held)
     double m_lastX = 0.0, m_lastY = 0.0;
 };

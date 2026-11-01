@@ -44,9 +44,14 @@ void Camera::move(CameraMove direction, float deltaTime, bool fast)
 
 void Camera::rotate(float mouseDx, float mouseDy)
 {
-    yaw   += mouseDx * sensitivity;
-    pitch -= mouseDy * sensitivity;   // screen y grows downward, pitch grows upward
-    pitch = glm::clamp(pitch, -89.0f, 89.0f);
+    // screen y grows downward, pitch grows upward
+    turn(mouseDx * sensitivity, -mouseDy * sensitivity);
+}
+
+void Camera::turn(float yawDegrees, float pitchDegrees)
+{
+    yaw = std::fmod(yaw + yawDegrees, 360.0f);
+    pitch = glm::clamp(pitch + pitchDegrees, -89.0f, 89.0f);
     updateVectors();
 }
 

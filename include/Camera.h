@@ -16,7 +16,8 @@ public:
     glm::mat4 projectionMatrix(float aspect) const;
 
     void move(CameraMove direction, float deltaTime, bool fast);
-    void rotate(float mouseDx, float mouseDy);
+    void rotate(float mouseDx, float mouseDy);   // mouse movement in pixels
+    void turn(float yawDegrees, float pitchDegrees);  // direct angles (arrow keys)
 
     // Public so the GUI can show and edit them directly
     glm::vec3 position;
@@ -25,6 +26,7 @@ public:
     float fov = 60.0f;          // vertical field of view, degrees
     float speed = 3.0f;         // meters per second
     float sensitivity = 0.1f;   // degrees per pixel of mouse movement
+    float turnSpeed = 90.0f;    // degrees per second for the arrow keys
 
     glm::vec3 front() const { return m_front; }
 

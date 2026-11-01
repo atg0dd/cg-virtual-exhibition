@@ -31,13 +31,15 @@ Or open the folder in Visual Studio (File > Open > Folder), pick `exhibition.exe
 | Key | Action |
 |---|---|
 | W A S D | walk |
+| ← → ↑ ↓ | turn head / look up and down |
+| M | mouse-look mode on/off (mouse turns the head, no button needed; Esc also exits) |
 | Right mouse (hold) | look around |
 | Q / E | down / up |
 | Shift | run |
 | 1-9 | select exhibit |
 | H | help window |
 | Tab | hide / show UI |
-| Esc | quit |
+| Esc | leave mouse-look mode, otherwise quit |
 
 ## Code layout
 - `src/App.cpp` window, input, main loop · `Camera` · `Mesh` · `ObjLoader` · `Renderer` · `Shader` · `Gui.cpp`
