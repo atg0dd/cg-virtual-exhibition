@@ -11,6 +11,7 @@
 #include "ObjLoader.h"
 #include "Procedural.h"
 #include "Room.h"
+#include "Texture.h"
 
 static const int SCR_WIDTH = 1280;
 static const int SCR_HEIGHT = 720;
@@ -73,6 +74,8 @@ App::~App()
 {
     // GL objects must be deleted while the context still exists
     m_meshes.clear();
+    m_floorColor.reset();
+    m_floorNormal.reset();
     m_renderer.reset();
     if (m_guiReady)
         gui::shutdown();
@@ -105,6 +108,12 @@ void App::loadScene()
 
     for (Exhibit& e : m_scene.exhibits)
         e.mesh = getMesh(e.modelFile);
+
+    // Wood floor (CC0, ambientCG WoodFloor051). If a file is missing the floor keeps its plain color.
+    m_floorColor = std::make_unique<Texture>(ASSET_DIR "textures/wood_floor_color.jpg");
+    m_floorNormal = std::make_unique<Texture>(ASSET_DIR "textures/wood_floor_normal.jpg");
+    m_scene.floor.colorMap = m_floorColor.get();
+    m_scene.floor.normalMap = m_floorNormal.get();
 
     m_scene.light.position = glm::vec3(0.0f, room::HEIGHT - 0.5f, 0.0f);
     m_scene.spots.height = room::HEIGHT - 0.3f;

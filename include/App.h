@@ -8,6 +8,7 @@
 #include "Mesh.h"
 #include "Renderer.h"
 #include "Scene.h"
+#include "Texture.h"
 
 struct GLFWwindow;
 
@@ -37,6 +38,8 @@ private:
 
     std::unique_ptr<Renderer> m_renderer;
     std::map<std::string, std::unique_ptr<Mesh>> m_meshes;   // loaded once, shared by exhibits
+    std::unique_ptr<Texture> m_floorColor;
+    std::unique_ptr<Texture> m_floorNormal;
 
     Scene m_scene;
     Camera m_camera;

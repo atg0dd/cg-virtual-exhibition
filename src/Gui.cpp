@@ -85,6 +85,15 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
         ImGui::SliderFloat("Offset", &s.offset, 0.0f, 3.0f, "%.2f m");
     }
 
+    if (ImGui::CollapsingHeader("Floor"))
+    {
+        FloorStyle& f = scene.floor;
+        ImGui::Checkbox("Wood texture", &f.useTexture);
+        ImGui::Checkbox("Normal map", &f.useNormalMap);
+        ImGui::SliderFloat("Tile size", &f.tileSize, 0.5f, 6.0f, "%.1f m");
+        ImGui::SliderFloat("Bumpiness", &f.normalStrength, 0.0f, 3.0f);
+    }
+
     if (ImGui::CollapsingHeader("Exhibits", ImGuiTreeNodeFlags_DefaultOpen) && !scene.exhibits.empty())
     {
         const int count = static_cast<int>(scene.exhibits.size());

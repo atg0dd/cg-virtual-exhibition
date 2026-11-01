@@ -61,6 +61,8 @@ file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 add_executable(exhibition ${APP_SOURCES})
 
 target_include_directories(exhibition PRIVATE include)
+# SYSTEM: don't show warnings from the third-party stb header
+target_include_directories(exhibition SYSTEM PRIVATE external/stb)
 target_link_libraries(exhibition PRIVATE glad glfw glm::glm imgui)
 
 # Absolute paths to shaders/ and assets/, so the program finds them

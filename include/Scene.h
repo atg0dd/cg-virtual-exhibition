@@ -11,6 +11,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 class Mesh;
+class Texture;
 
 // Where an object is, how it is turned, and how big it is.
 struct Transform
@@ -87,6 +88,18 @@ struct SpotlightSettings
     float offset = 1.6f;        // horizontal distance from the exhibit, toward the room center
 };
 
+// Wood texture on the floor. The Renderer finds the floor by its shape
+// (the wide box whose top surface is at y = 0), so Room.cpp needs no texture code.
+struct FloorStyle
+{
+    const Texture* colorMap = nullptr;    // loaded by App; nullptr = plain material color
+    const Texture* normalMap = nullptr;
+    bool useTexture = true;
+    bool useNormalMap = true;
+    float tileSize = 2.0f;                // meters covered by one copy of the texture
+    float normalStrength = 1.0f;          // 0 = flat, 1 = as authored, 2 = exaggerated
+};
+
 // Shape of the procedural twisted sculpture. Changing it rebuilds the mesh.
 struct SculptureSettings
 {
@@ -108,6 +121,7 @@ struct Scene
     PointLight light;
     SpotlightSettings spots;
     SculptureSettings sculpture;
+    FloorStyle floor;
 };
 
 // Exhibit.modelFile value that means "the procedural sculpture" instead of an .obj file

@@ -17,6 +17,14 @@ uniform float highlight;   // 1.0 for the exhibit selected in the GUI, else 0.0
 uniform float emissive;    // 1.0 = glows by itself (lamp fixtures), lighting is skipped
 uniform float rainbow;     // 1.0 = color comes from the surface position instead of objectColor
 
+// Floor textures (only used when floorTexture / floorNormal are 1.0)
+uniform sampler2D floorColorMap;
+uniform sampler2D floorNormalMap;
+uniform float floorTexture;    // 1.0 = color comes from the wood texture
+uniform float floorNormal;     // 1.0 = per-pixel normal from the normal map
+uniform float floorTile;       // meters covered by one copy of the texture
+uniform float normalStrength;  // scales the bumps: 0 = flat
+
 uniform vec3 viewPos;
 uniform vec3 ambientColor; // light that reaches everything, so shadows aren't pure black
 
@@ -71,6 +79,30 @@ void main()
     vec3 albedo = objectColor;
     if (rainbow > 0.5)
         albedo = hsv2rgb(fract(0.85 * vLocalPos.y + 0.6 * (vLocalPos.x - vLocalPos.z)), 0.7, 1.0);
+
+    if (floorTexture > 0.5 || floorNormal > 0.5)
+    {
+        // Planar mapping: the floor is flat, so its world X/Z position can be the texture
+        // coordinate directly (no UVs needed, and the texture never stretches).
+        // v runs along -Z so that (u, v, up) is a right-handed frame - see the normal map below.
+        vec2 uv = vec2(vWorldPos.x, -vWorldPos.z) / floorTile;
+
+        if (floorTexture > 0.5)
+            albedo = texture(floorColorMap, uv).rgb;
+
+        if (floorNormal > 0.5)
+        {
+            // A normal map stores a direction per pixel in "tangent space":
+            //   x = along u, y = along v, z = straight out of the surface. RGB 0..1 -> -1..1
+            vec3 t = texture(floorNormalMap, uv).rgb * 2.0 - 1.0;
+            t.xy *= normalStrength;
+
+            // Tangent space -> world space with the TBN frame of the floor:
+            //   T (u direction) = +X,  B (v direction) = -Z,  N = +Y
+            //   world = T * t.x + B * t.y + N * t.z
+            N = normalize(vec3(t.x, t.z, -t.y));
+        }
+    }
 
     vec3 color = ambientColor * albedo;
 

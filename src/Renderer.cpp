@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include "Texture.h"
 
 #include <algorithm>
 #include <cmath>
@@ -31,6 +32,13 @@ SpotPlacement placeSpot(const Exhibit& e, const SpotlightSettings& s)
     return p;
 }
 
+// The floor is the wide box whose top surface is at y = 0
+bool isFloor(const SceneObject& obj)
+{
+    const float top = obj.transform.position.y + 0.5f * obj.transform.scale.y;
+    return std::abs(top) < 0.01f && obj.transform.scale.x > 2.0f && obj.transform.scale.z > 2.0f;
+}
+
 } // namespace
 
 Renderer::Renderer()
@@ -51,9 +59,17 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     m_shader.setVec3("lightPos", scene.light.position);
     m_shader.setVec3("lightColor", scene.light.color * scene.light.intensity);
     setSpotlights(scene);
+    setFloor(scene.floor);
 
     for (const SceneObject& obj : scene.room)
+    {
+        const bool floor = isFloor(obj);
+        m_shader.setFloat("floorTexture", floor && m_floorTextured ? 1.0f : 0.0f);
+        m_shader.setFloat("floorNormal", floor && m_floorNormalMapped ? 1.0f : 0.0f);
         drawObject(*m_cube, obj.transform, obj.material, false);
+    }
+    m_shader.setFloat("floorTexture", 0.0f);
+    m_shader.setFloat("floorNormal", 0.0f);
 
     for (const SceneObject& obj : scene.pedestals)
         drawObject(*m_cube, obj.transform, obj.material, false);
@@ -99,6 +115,23 @@ void Renderer::setSpotlights(const Scene& scene)
         m_shader.setVec3("spotPos" + idx, p.position);
         m_shader.setVec3("spotDir" + idx, p.direction);
     }
+}
+
+void Renderer::setFloor(const FloorStyle& floor)
+{
+    // Texture units: 0 = wood color, 1 = wood normal map
+    m_floorTextured = floor.useTexture && floor.colorMap && floor.colorMap->valid();
+    m_floorNormalMapped = floor.useNormalMap && floor.normalMap && floor.normalMap->valid();
+
+    if (m_floorTextured)
+        floor.colorMap->bind(0);
+    if (m_floorNormalMapped)
+        floor.normalMap->bind(1);
+
+    m_shader.setInt("floorColorMap", 0);
+    m_shader.setInt("floorNormalMap", 1);
+    m_shader.setFloat("floorTile", std::max(floor.tileSize, 0.05f));
+    m_shader.setFloat("normalStrength", floor.normalStrength);
 }
 
 void Renderer::drawObject(const Mesh& mesh, const Transform& transform, const Material& material,

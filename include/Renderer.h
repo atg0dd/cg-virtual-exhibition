@@ -20,9 +20,12 @@ public:
 
 private:
     void setSpotlights(const Scene& scene);
+    void setFloor(const FloorStyle& floor);
     void drawObject(const Mesh& mesh, const Transform& transform, const Material& material,
                     bool highlight, bool emissive = false);
 
     Shader m_shader;
     std::unique_ptr<Mesh> m_cube;   // used for floor, walls, ceiling, pedestals, lamps
+    bool m_floorTextured = false;
+    bool m_floorNormalMapped = false;
 };
