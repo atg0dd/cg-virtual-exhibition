@@ -1,0 +1,81 @@
+#pragma once
+
+// Plain data that describes the exhibition. No OpenGL code lives here:
+// the Renderer reads these structs, the Gui edits them, and the teammate
+// files (Room.cpp, ExhibitData.cpp) fill them in.
+
+#include <string>
+#include <vector>
+
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+
+class Mesh;
+
+// Where an object is, how it is turned, and how big it is.
+struct Transform
+{
+    glm::vec3 position{0.0f};
+    glm::vec3 rotation{0.0f};   // degrees around the X, Y, Z axes
+    glm::vec3 scale{1.0f};
+
+    // Model matrix = Translate * RotateY * RotateX * RotateZ * Scale
+    // (read right to left: scale first, then rotate, then move into place)
+    glm::mat4 matrix() const
+    {
+        glm::mat4 m = glm::translate(glm::mat4(1.0f), position);
+        m = glm::rotate(m, glm::radians(rotation.y), glm::vec3(0.0f, 1.0f, 0.0f));
+        m = glm::rotate(m, glm::radians(rotation.x), glm::vec3(1.0f, 0.0f, 0.0f));
+        m = glm::rotate(m, glm::radians(rotation.z), glm::vec3(0.0f, 0.0f, 1.0f));
+        return glm::scale(m, scale);
+    }
+};
+
+// How a surface reacts to light (Phong).
+struct Material
+{
+    glm::vec3 color{0.8f};      // RGB, each 0..1
+    float shininess = 32.0f;    // bigger = smaller, sharper highlight (8 = matte, 128 = polished)
+};
+
+// Text shown on the exhibit info card.
+struct ExhibitInfo
+{
+    std::string title;
+    int year = 0;
+    std::string creator;
+    std::string description;
+};
+
+// One model standing on a pedestal.
+struct Exhibit
+{
+    std::string modelFile;      // file name inside assets/models/, e.g. "teapot.obj"
+    Transform transform;        // position = the TOP of the pedestal (models stand on y = 0 of their own space)
+    Material material;
+    ExhibitInfo info;
+
+    const Mesh* mesh = nullptr; // set by App after loading; a placeholder cube if the file is missing
+};
+
+// A box drawn with the cube mesh: floor, walls, ceiling, pedestals.
+struct SceneObject
+{
+    Transform transform;
+    Material material;
+};
+
+struct PointLight
+{
+    glm::vec3 position{0.0f, 3.5f, 0.0f};
+    glm::vec3 color{1.0f};
+    float intensity = 1.0f;
+};
+
+struct Scene
+{
+    std::vector<SceneObject> room;       // built once by room::buildRoom()
+    std::vector<SceneObject> pedestals;  // rebuilt every frame so they follow moved exhibits
+    std::vector<Exhibit> exhibits;
+    PointLight light;
+};

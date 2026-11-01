@@ -16,3 +16,9 @@ out/
 *.exe
 
 .cache/
+
+# local session notes
+SESSION_NOTES.md
+
+# ImGui window layout (per user)
+imgui.ini
