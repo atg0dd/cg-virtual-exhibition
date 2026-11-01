@@ -18,8 +18,9 @@ SpotPlacement placeSpot(const Exhibit& e, const SpotlightSettings& s)
 {
     const glm::vec3 base = e.transform.position;
 
+    // Exhibits near the middle of the room are lit from the front (+z, where visitors enter)
     glm::vec2 toCenter = -glm::vec2(base.x, base.z);
-    toCenter = (glm::length(toCenter) > 0.01f) ? glm::normalize(toCenter) : glm::vec2(0.0f, 1.0f);
+    toCenter = (glm::length(toCenter) > 1.5f) ? glm::normalize(toCenter) : glm::vec2(0.0f, 1.0f);
 
     SpotPlacement p;
     p.position = glm::vec3(base.x + toCenter.x * s.offset, s.height, base.z + toCenter.y * s.offset);
@@ -108,5 +109,6 @@ void Renderer::drawObject(const Mesh& mesh, const Transform& transform, const Ma
     m_shader.setFloat("shininess", material.shininess);
     m_shader.setFloat("highlight", highlight ? 1.0f : 0.0f);
     m_shader.setFloat("emissive", emissive ? 1.0f : 0.0f);
+    m_shader.setFloat("rainbow", material.rainbow ? 1.0f : 0.0f);
     mesh.draw();
 }

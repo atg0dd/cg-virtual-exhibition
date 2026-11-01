@@ -113,6 +113,23 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
 
         ImGui::ColorEdit3("Color", &e.material.color.x);
         ImGui::SliderFloat("Shininess", &e.material.shininess, 1.0f, 256.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
+        ImGui::Checkbox("Rainbow", &e.material.rainbow);
+    }
+
+    if (ImGui::CollapsingHeader("Sculpture", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        SculptureSettings& s = scene.sculpture;
+        bool changed = false;
+        changed |= ImGui::SliderInt("Sides", &s.sides, 3, 12);
+        changed |= ImGui::SliderInt("Segments", &s.segments, 1, 64);
+        changed |= ImGui::SliderFloat("Twist", &s.twist, -360.0f, 360.0f, "%.0f deg");
+        changed |= ImGui::SliderFloat("Taper", &s.taper, 0.0f, 0.9f, "%.2f");
+        if (changed)
+            s.dirty = true;
+        ImGui::SliderFloat("Spin", &s.spin, -90.0f, 90.0f, "%.0f deg/s");
+
+        // sides * segments quads (2 triangles each) + 2 caps (sides triangles each)
+        ImGui::TextDisabled("%d triangles", s.sides * s.segments * 2 + s.sides * 2);
     }
 
     ImGui::Separator();

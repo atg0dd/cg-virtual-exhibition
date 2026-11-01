@@ -36,6 +36,7 @@ struct Material
 {
     glm::vec3 color{0.8f};      // RGB, each 0..1
     float shininess = 32.0f;    // bigger = smaller, sharper highlight (8 = matte, 128 = polished)
+    bool rainbow = false;       // color computed in the shader from the surface position (ignores 'color')
 };
 
 // Text shown on the exhibit info card.
@@ -86,6 +87,17 @@ struct SpotlightSettings
     float offset = 1.6f;        // horizontal distance from the exhibit, toward the room center
 };
 
+// Shape of the procedural twisted sculpture. Changing it rebuilds the mesh.
+struct SculptureSettings
+{
+    int sides = 4;
+    int segments = 1;
+    float twist = 90.0f;        // degrees, bottom to top
+    float taper = 0.0f;
+    float spin = 12.0f;         // turntable speed, degrees per second
+    bool dirty = false;         // set by the GUI when a shape value changed
+};
+
 struct Scene
 {
     std::vector<SceneObject> room;       // built once by room::buildRoom()
@@ -95,4 +107,8 @@ struct Scene
     glm::vec3 ambient{0.10f};
     PointLight light;
     SpotlightSettings spots;
+    SculptureSettings sculpture;
 };
+
+// Exhibit.modelFile value that means "the procedural sculpture" instead of an .obj file
+inline constexpr const char* SCULPTURE_MODEL = "procedural:twisted-prism";

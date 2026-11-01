@@ -3,11 +3,13 @@
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 
+#include <cmath>
 #include <cstdio>
 
 #include "ExhibitData.h"
 #include "Gui.h"
 #include "ObjLoader.h"
+#include "Procedural.h"
 #include "Room.h"
 
 static const int SCR_WIDTH = 1280;
@@ -83,6 +85,24 @@ void App::loadScene()
 {
     m_scene.room = room::buildRoom();
     m_scene.exhibits = createExhibits();
+
+    // The procedural sculpture stands on the floor in the middle of the room
+    Exhibit sculpture;
+    sculpture.modelFile = SCULPTURE_MODEL;
+    sculpture.transform.position = glm::vec3(0.0f, 0.0f, 0.5f);
+    sculpture.transform.scale = glm::vec3(1.3f);
+    sculpture.material.rainbow = true;
+    sculpture.material.shininess = 64.0f;
+    sculpture.info.title = "Twisted Prism";
+    sculpture.info.year = 2026;
+    sculpture.info.creator = "Generated in code by this project";
+    sculpture.info.description =
+        "This sculpture is not loaded from a file. Every frame it could be rebuilt from "
+        "a few numbers: a polygon is copied up the height, each copy rotated a little "
+        "more than the one below. Change the sides, segments, twist and taper in the "
+        "Control Panel to generate a new shape.";
+    m_scene.exhibits.push_back(sculpture);
+
     for (Exhibit& e : m_scene.exhibits)
         e.mesh = getMesh(e.modelFile);
 
@@ -99,6 +119,9 @@ const Mesh* App::getMesh(const std::string& modelFile)
     if (found != m_meshes.end())
         return found->second.get();
 
+    if (modelFile == SCULPTURE_MODEL)
+        return rebuildSculpture();
+
     std::vector<Vertex> vertices;
     if (modelFile.empty() || !obj::load(ASSET_DIR "models/" + modelFile, vertices))
     {
@@ -109,6 +132,20 @@ const Mesh* App::getMesh(const std::string& modelFile)
 
     auto& slot = m_meshes[modelFile];
     slot = std::make_unique<Mesh>(vertices);
+    return slot.get();
+}
+
+// (Re)generates the sculpture mesh from the current settings and points every
+// exhibit that uses it at the new mesh (the old one is deleted).
+const Mesh* App::rebuildSculpture()
+{
+    const SculptureSettings& s = m_scene.sculpture;
+    auto& slot = m_meshes[SCULPTURE_MODEL];
+    slot = std::make_unique<Mesh>(procedural::twistedPrism(s.sides, s.segments, s.twist, s.taper));
+
+    for (Exhibit& e : m_scene.exhibits)
+        if (e.modelFile == SCULPTURE_MODEL)
+            e.mesh = slot.get();
     return slot.get();
 }
 
@@ -192,6 +229,16 @@ void App::run()
 
         glfwPollEvents();
         processInput(deltaTime);
+
+        // Sculpture: rebuild if its shape changed in the GUI, and turn it like a turntable
+        if (m_scene.sculpture.dirty)
+        {
+            rebuildSculpture();
+            m_scene.sculpture.dirty = false;
+        }
+        for (Exhibit& e : m_scene.exhibits)
+            if (e.modelFile == SCULPTURE_MODEL)
+                e.transform.rotation.y = std::fmod(e.transform.rotation.y + m_scene.sculpture.spin * deltaTime, 360.0f);
 
         // Pedestals follow the exhibits, even after they are moved in the GUI
         m_scene.pedestals = room::buildPedestals(m_scene.exhibits);

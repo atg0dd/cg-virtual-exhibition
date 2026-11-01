@@ -29,6 +29,7 @@ public:
 private:
     void loadScene();
     const Mesh* getMesh(const std::string& modelFile);
+    const Mesh* rebuildSculpture();
     void processInput(float deltaTime);
 
     GLFWwindow* m_window = nullptr;

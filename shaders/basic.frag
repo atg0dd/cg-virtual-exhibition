@@ -6,6 +6,7 @@
 in vec3 vWorldPos;
 in vec3 vNormal;
 in vec2 vUV;
+in vec3 vLocalPos;
 
 out vec4 FragColor;
 
@@ -14,6 +15,7 @@ uniform vec3 objectColor;
 uniform float shininess;
 uniform float highlight;   // 1.0 for the exhibit selected in the GUI, else 0.0
 uniform float emissive;    // 1.0 = glows by itself (lamp fixtures), lighting is skipped
+uniform float rainbow;     // 1.0 = color comes from the surface position instead of objectColor
 
 uniform vec3 viewPos;
 uniform vec3 ambientColor; // light that reaches everything, so shadows aren't pure black
@@ -36,13 +38,20 @@ float attenuation(float d, float k1, float k2)
     return 1.0 / (1.0 + k1 * d + k2 * d * d);
 }
 
+// HSV -> RGB. h = hue (0..1 around the color wheel), s = saturation, v = brightness
+vec3 hsv2rgb(float h, float s, float v)
+{
+    vec3 rgb = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+    return v * mix(vec3(1.0), rgb, s);
+}
+
 // Phong diffuse + specular for one light. N, V, L are unit vectors.
-vec3 phong(vec3 N, vec3 V, vec3 L, vec3 color)
+vec3 phong(vec3 N, vec3 V, vec3 L, vec3 color, vec3 albedo)
 {
     float diff = max(dot(N, L), 0.0);
     vec3 R = reflect(-L, N);                                       // light ray mirrored around N
     float spec = (diff > 0.0) ? pow(max(dot(R, V), 0.0), shininess) : 0.0;  // no highlight on the dark side
-    return (diff * objectColor + 0.5 * spec) * color;
+    return (diff * albedo + 0.5 * spec) * color;
 }
 
 void main()
@@ -57,12 +66,18 @@ void main()
     vec3 N = normalize(vNormal);
     vec3 V = normalize(viewPos - vWorldPos);   // pixel -> camera
 
-    vec3 color = ambientColor * objectColor;
+    // Base surface color. Rainbow: hue changes with height and across the surface,
+    // in the model's own space so the colors stay stuck to it when it turns.
+    vec3 albedo = objectColor;
+    if (rainbow > 0.5)
+        albedo = hsv2rgb(fract(0.85 * vLocalPos.y + 0.6 * (vLocalPos.x - vLocalPos.z)), 0.7, 1.0);
+
+    vec3 color = ambientColor * albedo;
 
     // Room light
     vec3 toLight = lightPos - vWorldPos;
     float d = length(toLight);
-    color += phong(N, V, toLight / d, lightColor) * attenuation(d, 0.07, 0.017);
+    color += phong(N, V, toLight / d, lightColor, albedo) * attenuation(d, 0.07, 0.017);
 
     // Spotlights
     for (int i = 0; i < spotCount; ++i)
@@ -77,7 +92,7 @@ void main()
         float cone = smoothstep(spotCosOuter, spotCosInner, cosTheta);
 
         if (cone > 0.0)
-            color += phong(N, V, L, spotColor) * cone * attenuation(d, 0.09, 0.032);
+            color += phong(N, V, L, spotColor, albedo) * cone * attenuation(d, 0.09, 0.032);
     }
 
     // Selected exhibit gets a soft warm glow so you can see what you are editing
