@@ -1,0 +1,223 @@
+#include "App.h"
+
+#include <glad/gl.h>
+#include <GLFW/glfw3.h>
+
+#include <cstdio>
+
+#include "ExhibitData.h"
+#include "Gui.h"
+#include "ObjLoader.h"
+#include "Room.h"
+
+static const int SCR_WIDTH = 1280;
+static const int SCR_HEIGHT = 720;
+
+static void keyCallback(GLFWwindow* window, int key, int /*scancode*/, int action, int /*mods*/)
+{
+    if (action != GLFW_PRESS)
+        return;
+    if (auto* app = static_cast<App*>(glfwGetWindowUserPointer(window)))
+        app->onKey(key);
+}
+
+bool App::init()
+{
+    if (!glfwInit())
+    {
+        std::fprintf(stderr, "Failed to initialize GLFW\n");
+        return false;
+    }
+
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+
+    m_window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "Museum of Computer Graphics History", nullptr, nullptr);
+    if (!m_window)
+    {
+        std::fprintf(stderr, "Failed to create window\n");
+        return false;
+    }
+
+    glfwMakeContextCurrent(m_window);
+    glfwSwapInterval(1);
+
+    if (!gladLoadGL(glfwGetProcAddress))
+    {
+        std::fprintf(stderr, "Failed to load OpenGL with GLAD\n");
+        return false;
+    }
+    std::printf("OpenGL   : %s\n", glGetString(GL_VERSION));
+    std::printf("Renderer : %s\n", glGetString(GL_RENDERER));
+
+    // Our callback first, then ImGui (which chains to it)
+    glfwSetWindowUserPointer(m_window, this);
+    glfwSetKeyCallback(m_window, keyCallback);
+
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
+
+    gui::init(m_window);
+    m_guiReady = true;
+
+    m_renderer = std::make_unique<Renderer>();
+    loadScene();
+    return true;
+}
+
+App::~App()
+{
+    // GL objects must be deleted while the context still exists
+    m_meshes.clear();
+    m_renderer.reset();
+    if (m_guiReady)
+        gui::shutdown();
+    if (m_window)
+        glfwDestroyWindow(m_window);
+    glfwTerminate();
+}
+
+void App::loadScene()
+{
+    m_scene.room = room::buildRoom();
+    m_scene.exhibits = createExhibits();
+    for (Exhibit& e : m_scene.exhibits)
+        e.mesh = getMesh(e.modelFile);
+
+    m_scene.light.position = glm::vec3(0.0f, room::HEIGHT - 0.5f, 0.0f);
+    m_camera = Camera(glm::vec3(0.0f, 1.7f, room::DEPTH * 0.5f - 1.5f));
+}
+
+// Loads each model file once. A missing/broken file becomes a cube
+// standing on y = 0, so the scene still works before the models arrive.
+const Mesh* App::getMesh(const std::string& modelFile)
+{
+    auto found = m_meshes.find(modelFile);
+    if (found != m_meshes.end())
+        return found->second.get();
+
+    std::vector<Vertex> vertices;
+    if (modelFile.empty() || !obj::load(ASSET_DIR "models/" + modelFile, vertices))
+    {
+        std::fprintf(stderr, "Using a placeholder cube for '%s'\n", modelFile.c_str());
+        vertices = Mesh::cubeVertices();
+    }
+    obj::normalize(vertices);
+
+    auto& slot = m_meshes[modelFile];
+    slot = std::make_unique<Mesh>(vertices);
+    return slot.get();
+}
+
+void App::onKey(int key)
+{
+    if (key == GLFW_KEY_ESCAPE)
+    {
+        glfwSetWindowShouldClose(m_window, true);
+        return;
+    }
+    if (gui::wantsKeyboard())   // typing into an ImGui field
+        return;
+
+    if (key == GLFW_KEY_H)
+        m_showHelp = !m_showHelp;
+    else if (key == GLFW_KEY_TAB)
+        m_showUi = !m_showUi;
+    else if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9)
+    {
+        int index = key - GLFW_KEY_1;
+        if (index < static_cast<int>(m_scene.exhibits.size()))
+            m_selected = index;
+    }
+}
+
+void App::processInput(float deltaTime)
+{
+    // Mouse look while the right button is held (unless the click started on a GUI window)
+    const bool rightDown = glfwGetMouseButton(m_window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
+    if (rightDown && !m_looking && !gui::wantsMouse())
+    {
+        m_looking = true;
+        glfwSetInputMode(m_window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        glfwGetCursorPos(m_window, &m_lastX, &m_lastY);
+    }
+    else if (!rightDown && m_looking)
+    {
+        m_looking = false;
+        glfwSetInputMode(m_window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+    }
+
+    if (m_looking)
+    {
+        double x, y;
+        glfwGetCursorPos(m_window, &x, &y);
+        m_camera.rotate(static_cast<float>(x - m_lastX), static_cast<float>(y - m_lastY));
+        m_lastX = x;
+        m_lastY = y;
+    }
+
+    if (!gui::wantsKeyboard())
+    {
+        auto down = [this](int key) { return glfwGetKey(m_window, key) == GLFW_PRESS; };
+        const bool fast = down(GLFW_KEY_LEFT_SHIFT);
+
+        if (down(GLFW_KEY_W)) m_camera.move(CameraMove::Forward,  deltaTime, fast);
+        if (down(GLFW_KEY_S)) m_camera.move(CameraMove::Backward, deltaTime, fast);
+        if (down(GLFW_KEY_A)) m_camera.move(CameraMove::Left,     deltaTime, fast);
+        if (down(GLFW_KEY_D)) m_camera.move(CameraMove::Right,    deltaTime, fast);
+        if (down(GLFW_KEY_E)) m_camera.move(CameraMove::Up,       deltaTime, fast);
+        if (down(GLFW_KEY_Q)) m_camera.move(CameraMove::Down,     deltaTime, fast);
+    }
+
+    // Stay inside the room
+    const float margin = 0.3f;
+    glm::vec3& p = m_camera.position;
+    p.x = glm::clamp(p.x, -room::WIDTH * 0.5f + margin, room::WIDTH * 0.5f - margin);
+    p.z = glm::clamp(p.z, -room::DEPTH * 0.5f + margin, room::DEPTH * 0.5f - margin);
+    p.y = glm::clamp(p.y, 0.3f, room::HEIGHT - margin);
+}
+
+void App::run()
+{
+    float lastFrame = static_cast<float>(glfwGetTime());
+
+    while (!glfwWindowShouldClose(m_window))
+    {
+        const float now = static_cast<float>(glfwGetTime());
+        const float deltaTime = now - lastFrame;
+        lastFrame = now;
+
+        glfwPollEvents();
+        processInput(deltaTime);
+
+        // Pedestals follow the exhibits, even after they are moved in the GUI
+        m_scene.pedestals = room::buildPedestals(m_scene.exhibits);
+
+        int fbWidth = 0, fbHeight = 0;
+        glfwGetFramebufferSize(m_window, &fbWidth, &fbHeight);
+        glViewport(0, 0, fbWidth, fbHeight);
+
+        glClearColor(0.10f, 0.10f, 0.12f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        if (fbHeight > 0)   // height is 0 while minimized
+        {
+            const float aspect = static_cast<float>(fbWidth) / static_cast<float>(fbHeight);
+            m_renderer->draw(m_scene, m_camera, aspect, m_selected);
+        }
+
+        gui::beginFrame();
+        if (m_showUi)
+        {
+            gui::drawControlPanel(m_scene, m_camera, m_selected, m_showHelp);
+            if (m_selected >= 0 && m_selected < static_cast<int>(m_scene.exhibits.size()))
+                gui::drawExhibitInfo(m_scene.exhibits[m_selected]);
+            gui::drawHelpWindow(&m_showHelp);
+        }
+        gui::endFrame();
+
+        glfwSwapBuffers(m_window);
+    }
+}

@@ -1,0 +1,110 @@
+#include "Gui.h"
+
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
+
+namespace gui {
+
+void init(GLFWwindow* window)
+{
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGui::StyleColorsDark();
+
+    // 'true' = ImGui installs its own GLFW callbacks and chains to ours,
+    // so App's key callback must be registered BEFORE this call.
+    ImGui_ImplGlfw_InitForOpenGL(window, true);
+    ImGui_ImplOpenGL3_Init("#version 410");
+}
+
+void shutdown()
+{
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
+}
+
+void beginFrame()
+{
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+}
+
+void endFrame()
+{
+    ImGui::Render();
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+}
+
+bool wantsMouse()    { return ImGui::GetIO().WantCaptureMouse; }
+bool wantsKeyboard() { return ImGui::GetIO().WantCaptureKeyboard; }
+
+static const char* titleOf(const Exhibit& e)
+{
+    return e.info.title.empty() ? "(untitled)" : e.info.title.c_str();
+}
+
+void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& showHelp)
+{
+    ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(330, 0), ImGuiCond_FirstUseEver);
+    ImGui::Begin("Control Panel");
+
+    const ImGuiIO& io = ImGui::GetIO();
+    ImGui::Text("%.0f FPS (%.2f ms)", io.Framerate, 1000.0f / io.Framerate);
+
+    if (ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        ImGui::Text("Position  %.2f  %.2f  %.2f", camera.position.x, camera.position.y, camera.position.z);
+        ImGui::Text("Yaw %.0f   Pitch %.0f", camera.yaw, camera.pitch);
+        ImGui::SliderFloat("FOV", &camera.fov, 30.0f, 90.0f, "%.0f deg");
+        ImGui::SliderFloat("Speed", &camera.speed, 0.5f, 10.0f, "%.1f m/s");
+    }
+
+    if (ImGui::CollapsingHeader("Light", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        ImGui::DragFloat3("Position##light", &scene.light.position.x, 0.05f);
+        ImGui::ColorEdit3("Color##light", &scene.light.color.x);
+        ImGui::SliderFloat("Intensity", &scene.light.intensity, 0.0f, 2.0f);
+    }
+
+    if (ImGui::CollapsingHeader("Exhibits", ImGuiTreeNodeFlags_DefaultOpen) && !scene.exhibits.empty())
+    {
+        const int count = static_cast<int>(scene.exhibits.size());
+        if (selectedExhibit < 0 || selectedExhibit >= count)
+            selectedExhibit = 0;
+
+        if (ImGui::BeginCombo("Selected", titleOf(scene.exhibits[selectedExhibit])))
+        {
+            for (int i = 0; i < count; ++i)
+            {
+                ImGui::PushID(i);
+                if (ImGui::Selectable(titleOf(scene.exhibits[i]), i == selectedExhibit))
+                    selectedExhibit = i;
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+
+        Exhibit& e = scene.exhibits[selectedExhibit];
+        ImGui::DragFloat3("Position", &e.transform.position.x, 0.05f);
+        ImGui::DragFloat3("Rotation", &e.transform.rotation.x, 1.0f, -360.0f, 360.0f, "%.0f");
+
+        float size = e.transform.scale.x;   // uniform scale only
+        if (ImGui::SliderFloat("Size", &size, 0.1f, 3.0f, "%.2f m"))
+            e.transform.scale = glm::vec3(size);
+
+        ImGui::ColorEdit3("Color", &e.material.color.x);
+        ImGui::SliderFloat("Shininess", &e.material.shininess, 1.0f, 256.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
+    }
+
+    ImGui::Separator();
+    ImGui::Checkbox("Show help (H)", &showHelp);
+    ImGui::TextDisabled("Tab hides all UI");
+
+    ImGui::End();
+}
+
+} // namespace gui

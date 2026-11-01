@@ -1,0 +1,49 @@
+#pragma once
+
+#include <map>
+#include <memory>
+#include <string>
+
+#include "Camera.h"
+#include "Mesh.h"
+#include "Renderer.h"
+#include "Scene.h"
+
+struct GLFWwindow;
+
+// Owns the window and everything else; runs the main loop.
+class App
+{
+public:
+    App() = default;
+    ~App();
+
+    App(const App&) = delete;
+    App& operator=(const App&) = delete;
+
+    bool init();
+    void run();
+
+    void onKey(int key);   // called from the GLFW key callback
+
+private:
+    void loadScene();
+    const Mesh* getMesh(const std::string& modelFile);
+    void processInput(float deltaTime);
+
+    GLFWwindow* m_window = nullptr;
+    bool m_guiReady = false;
+
+    std::unique_ptr<Renderer> m_renderer;
+    std::map<std::string, std::unique_ptr<Mesh>> m_meshes;   // loaded once, shared by exhibits
+
+    Scene m_scene;
+    Camera m_camera;
+    int m_selected = 0;
+
+    bool m_showUi = true;
+    bool m_showHelp = true;
+
+    bool m_looking = false;   // right mouse held -> mouse look
+    double m_lastX = 0.0, m_lastY = 0.0;
+};
