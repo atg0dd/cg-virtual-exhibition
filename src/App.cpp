@@ -87,6 +87,7 @@ void App::loadScene()
         e.mesh = getMesh(e.modelFile);
 
     m_scene.light.position = glm::vec3(0.0f, room::HEIGHT - 0.5f, 0.0f);
+    m_scene.spots.height = room::HEIGHT - 0.3f;
     m_camera = Camera(glm::vec3(0.0f, 1.7f, room::DEPTH * 0.5f - 1.5f));
 }
 

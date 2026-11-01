@@ -12,13 +12,17 @@
 class Renderer
 {
 public:
+    static constexpr int MAX_SPOTS = 8;   // must match MAX_SPOTS in basic.frag
+
     Renderer();
 
     void draw(const Scene& scene, const Camera& camera, float aspect, int selectedExhibit);
 
 private:
-    void drawObject(const Mesh& mesh, const Transform& transform, const Material& material, bool highlight);
+    void setSpotlights(const Scene& scene);
+    void drawObject(const Mesh& mesh, const Transform& transform, const Material& material,
+                    bool highlight, bool emissive = false);
 
     Shader m_shader;
-    std::unique_ptr<Mesh> m_cube;   // used for floor, walls, ceiling, pedestals
+    std::unique_ptr<Mesh> m_cube;   // used for floor, walls, ceiling, pedestals, lamps
 };

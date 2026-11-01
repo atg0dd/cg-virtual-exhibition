@@ -63,11 +63,26 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
         ImGui::SliderFloat("Speed", &camera.speed, 0.5f, 10.0f, "%.1f m/s");
     }
 
-    if (ImGui::CollapsingHeader("Light", ImGuiTreeNodeFlags_DefaultOpen))
+    if (ImGui::CollapsingHeader("Room light", ImGuiTreeNodeFlags_DefaultOpen))
     {
+        ImGui::ColorEdit3("Ambient", &scene.ambient.x);
         ImGui::DragFloat3("Position##light", &scene.light.position.x, 0.05f);
         ImGui::ColorEdit3("Color##light", &scene.light.color.x);
-        ImGui::SliderFloat("Intensity", &scene.light.intensity, 0.0f, 2.0f);
+        ImGui::SliderFloat("Intensity##light", &scene.light.intensity, 0.0f, 3.0f);
+    }
+
+    if (ImGui::CollapsingHeader("Spotlights", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        SpotlightSettings& s = scene.spots;
+        ImGui::Checkbox("On##spots", &s.enabled);
+        ImGui::ColorEdit3("Color##spots", &s.color.x);
+        ImGui::SliderFloat("Intensity##spots", &s.intensity, 0.0f, 4.0f);
+        ImGui::SliderFloat("Inner angle", &s.innerAngle, 2.0f, 45.0f, "%.0f deg");
+        ImGui::SliderFloat("Outer angle", &s.outerAngle, 2.0f, 60.0f, "%.0f deg");
+        if (s.outerAngle < s.innerAngle)
+            s.outerAngle = s.innerAngle;
+        ImGui::SliderFloat("Height", &s.height, 1.5f, 4.0f, "%.2f m");
+        ImGui::SliderFloat("Offset", &s.offset, 0.0f, 3.0f, "%.2f m");
     }
 
     if (ImGui::CollapsingHeader("Exhibits", ImGuiTreeNodeFlags_DefaultOpen) && !scene.exhibits.empty())
