@@ -1,31 +1,85 @@
 #version 410 core
 
+// Must match Renderer::MAX_SPOTS
+#define MAX_SPOTS 8
+
 in vec3 vWorldPos;
 in vec3 vNormal;
+in vec2 vUV;
 
 out vec4 FragColor;
 
+// Material
 uniform vec3 objectColor;
-uniform vec3 lightPos;
-uniform vec3 lightColor;
-uniform vec3 viewPos;
 uniform float shininess;
 uniform float highlight;   // 1.0 for the exhibit selected in the GUI, else 0.0
+uniform float emissive;    // 1.0 = glows by itself (lamp fixtures), lighting is skipped
+
+uniform vec3 viewPos;
+uniform vec3 ambientColor; // light that reaches everything, so shadows aren't pure black
+
+// Room light: a point light that shines in every direction
+uniform vec3 lightPos;
+uniform vec3 lightColor;
+
+// Spotlights: one per exhibit. They share color and cone, each has its own position/direction.
+uniform int spotCount;
+uniform vec3 spotPos[MAX_SPOTS];
+uniform vec3 spotDir[MAX_SPOTS];   // unit vector, where the lamp points
+uniform vec3 spotColor;
+uniform float spotCosInner;        // cos(inner angle): full brightness inside this cone
+uniform float spotCosOuter;        // cos(outer angle): dark outside this cone
+
+// Light gets weaker with distance d:  1 / (1 + k1*d + k2*d^2)
+float attenuation(float d, float k1, float k2)
+{
+    return 1.0 / (1.0 + k1 * d + k2 * d * d);
+}
+
+// Phong diffuse + specular for one light. N, V, L are unit vectors.
+vec3 phong(vec3 N, vec3 V, vec3 L, vec3 color)
+{
+    float diff = max(dot(N, L), 0.0);
+    vec3 R = reflect(-L, N);                                       // light ray mirrored around N
+    float spec = (diff > 0.0) ? pow(max(dot(R, V), 0.0), shininess) : 0.0;  // no highlight on the dark side
+    return (diff * objectColor + 0.5 * spec) * color;
+}
 
 void main()
 {
+    if (emissive > 0.5)
+    {
+        FragColor = vec4(objectColor, 1.0);
+        return;
+    }
+
     // Interpolation shortens normals, so re-normalize per pixel
     vec3 N = normalize(vNormal);
-    vec3 L = normalize(lightPos - vWorldPos);   // pixel -> light
-    vec3 V = normalize(viewPos - vWorldPos);    // pixel -> camera
-    vec3 R = reflect(-L, N);                    // light ray mirrored around N
+    vec3 V = normalize(viewPos - vWorldPos);   // pixel -> camera
 
-    // Phong: ambient + diffuse + specular
-    vec3 ambient  = 0.15 * lightColor;
-    vec3 diffuse  = max(dot(N, L), 0.0) * lightColor;
-    vec3 specular = 0.5 * pow(max(dot(R, V), 0.0), shininess) * lightColor;
+    vec3 color = ambientColor * objectColor;
 
-    vec3 color = (ambient + diffuse) * objectColor + specular;
+    // Room light
+    vec3 toLight = lightPos - vWorldPos;
+    float d = length(toLight);
+    color += phong(N, V, toLight / d, lightColor) * attenuation(d, 0.07, 0.017);
+
+    // Spotlights
+    for (int i = 0; i < spotCount; ++i)
+    {
+        toLight = spotPos[i] - vWorldPos;
+        d = length(toLight);
+        vec3 L = toLight / d;
+
+        // Angle between the lamp's axis and the ray to this pixel, as a cosine.
+        // smoothstep fades from 0 (outer edge) to 1 (inner cone) -> soft edge.
+        float cosTheta = dot(-L, spotDir[i]);
+        float cone = smoothstep(spotCosOuter, spotCosInner, cosTheta);
+
+        if (cone > 0.0)
+            color += phong(N, V, L, spotColor) * cone * attenuation(d, 0.09, 0.032);
+    }
+
     // Selected exhibit gets a soft warm glow so you can see what you are editing
     color += highlight * vec3(0.20, 0.16, 0.05);
 

@@ -1,5 +1,37 @@
 #include "Renderer.h"
 
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+namespace {
+
+struct SpotPlacement
+{
+    glm::vec3 position;
+    glm::vec3 direction;   // unit vector
+};
+
+// Hang the lamp near the ceiling, a bit toward the room center from the exhibit
+// (so it lights the side visitors look at), and aim it at the exhibit's middle.
+SpotPlacement placeSpot(const Exhibit& e, const SpotlightSettings& s)
+{
+    const glm::vec3 base = e.transform.position;
+
+    glm::vec2 toCenter = -glm::vec2(base.x, base.z);
+    toCenter = (glm::length(toCenter) > 0.01f) ? glm::normalize(toCenter) : glm::vec2(0.0f, 1.0f);
+
+    SpotPlacement p;
+    p.position = glm::vec3(base.x + toCenter.x * s.offset, s.height, base.z + toCenter.y * s.offset);
+
+    // Models are normalized to stand on y = 0 with height <= 1, so the middle is ~half the scale up
+    const glm::vec3 target = base + glm::vec3(0.0f, 0.5f * e.transform.scale.y, 0.0f);
+    p.direction = glm::normalize(target - p.position);
+    return p;
+}
+
+} // namespace
+
 Renderer::Renderer()
     : m_shader(SHADER_DIR "basic.vert", SHADER_DIR "basic.frag"),
       m_cube(std::make_unique<Mesh>(Mesh::cubeVertices()))
@@ -14,8 +46,10 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     m_shader.setMat4("projection", camera.projectionMatrix(aspect));
     m_shader.setMat4("view", camera.viewMatrix());
     m_shader.setVec3("viewPos", camera.position);
+    m_shader.setVec3("ambientColor", scene.ambient);
     m_shader.setVec3("lightPos", scene.light.position);
     m_shader.setVec3("lightColor", scene.light.color * scene.light.intensity);
+    setSpotlights(scene);
 
     for (const SceneObject& obj : scene.room)
         drawObject(*m_cube, obj.transform, obj.material, false);
@@ -29,13 +63,50 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
         const Mesh& mesh = e.mesh ? *e.mesh : *m_cube;
         drawObject(mesh, e.transform, e.material, i == selectedExhibit);
     }
+
+    // Lamp fixtures: small glowing boxes where the spotlights are
+    if (scene.spots.enabled)
+    {
+        const int count = std::min(static_cast<int>(scene.exhibits.size()), MAX_SPOTS);
+        for (int i = 0; i < count; ++i)
+        {
+            Transform lamp;
+            lamp.position = placeSpot(scene.exhibits[i], scene.spots).position;
+            lamp.scale = glm::vec3(0.18f, 0.10f, 0.18f);
+            Material glow;
+            glow.color = scene.spots.color;
+            drawObject(*m_cube, lamp, glow, false, true);
+        }
+    }
 }
 
-void Renderer::drawObject(const Mesh& mesh, const Transform& transform, const Material& material, bool highlight)
+void Renderer::setSpotlights(const Scene& scene)
+{
+    const SpotlightSettings& s = scene.spots;
+    const int count = s.enabled ? std::min(static_cast<int>(scene.exhibits.size()), MAX_SPOTS) : 0;
+
+    m_shader.setInt("spotCount", count);
+    m_shader.setVec3("spotColor", s.color * s.intensity);
+    // The shader compares cosines (cheaper than acos per pixel). Bigger angle -> smaller cosine.
+    m_shader.setFloat("spotCosInner", std::cos(glm::radians(s.innerAngle)));
+    m_shader.setFloat("spotCosOuter", std::cos(glm::radians(std::max(s.outerAngle, s.innerAngle + 0.5f))));
+
+    for (int i = 0; i < count; ++i)
+    {
+        const SpotPlacement p = placeSpot(scene.exhibits[i], s);
+        const std::string idx = "[" + std::to_string(i) + "]";
+        m_shader.setVec3("spotPos" + idx, p.position);
+        m_shader.setVec3("spotDir" + idx, p.direction);
+    }
+}
+
+void Renderer::drawObject(const Mesh& mesh, const Transform& transform, const Material& material,
+                          bool highlight, bool emissive)
 {
     m_shader.setMat4("model", transform.matrix());
     m_shader.setVec3("objectColor", material.color);
     m_shader.setFloat("shininess", material.shininess);
     m_shader.setFloat("highlight", highlight ? 1.0f : 0.0f);
+    m_shader.setFloat("emissive", emissive ? 1.0f : 0.0f);
     mesh.draw();
 }

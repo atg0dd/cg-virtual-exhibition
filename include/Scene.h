@@ -65,11 +65,25 @@ struct SceneObject
     Material material;
 };
 
+// The general room light (shines in every direction, gets weaker with distance)
 struct PointLight
 {
     glm::vec3 position{0.0f, 3.5f, 0.0f};
     glm::vec3 color{1.0f};
-    float intensity = 1.0f;
+    float intensity = 0.7f;
+};
+
+// One spotlight hangs above every exhibit and aims at it automatically.
+// These settings are shared by all of them.
+struct SpotlightSettings
+{
+    bool enabled = true;
+    glm::vec3 color{1.0f, 0.93f, 0.80f};   // warm halogen white
+    float intensity = 1.6f;
+    float innerAngle = 14.0f;   // degrees: full brightness inside this cone
+    float outerAngle = 22.0f;   // degrees: fades to dark at this edge
+    float height = 3.7f;        // lamp height above the floor
+    float offset = 1.6f;        // horizontal distance from the exhibit, toward the room center
 };
 
 struct Scene
@@ -77,5 +91,8 @@ struct Scene
     std::vector<SceneObject> room;       // built once by room::buildRoom()
     std::vector<SceneObject> pedestals;  // rebuilt every frame so they follow moved exhibits
     std::vector<Exhibit> exhibits;
+
+    glm::vec3 ambient{0.10f};
     PointLight light;
+    SpotlightSettings spots;
 };
