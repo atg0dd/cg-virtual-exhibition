@@ -1,6 +1,6 @@
 #version 410 core
 
-// Per-vertex inputs. Locations match glVertexAttribPointer in main.cpp
+// Per-vertex inputs. Locations match glVertexAttribPointer in Mesh.cpp
 /* aPos - variable holds the position of the current vertex (x, y, z). 
    Since the vertex shader runs once per vertex, aPos has a different value on each run.
 */
@@ -16,6 +16,7 @@ uniform mat4 projection; // the camera's lens (perspective)
 out vec3 vWorldPos;
 out vec3 vNormal;
 out vec2 vUV;
+out vec3 vLocalPos;   // position in the model's own space (for procedural coloring)
 
 void main()
 {
@@ -25,6 +26,7 @@ void main()
     // Normal matrix: keeps normals perpendicular under non-uniform scaling
     vNormal = mat3(transpose(inverse(model))) * aNormal;
     vUV = aUV;
+    vLocalPos = aPos;
 
     gl_Position = projection * view * worldPos;
 }

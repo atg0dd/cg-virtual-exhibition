@@ -41,6 +41,15 @@ void endFrame()
 bool wantsMouse()    { return ImGui::GetIO().WantCaptureMouse; }
 bool wantsKeyboard() { return ImGui::GetIO().WantCaptureKeyboard; }
 
+void setMouseEnabled(bool enabled)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    if (enabled)
+        io.ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
+    else
+        io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
+}
+
 static const char* titleOf(const Exhibit& e)
 {
     return e.info.title.empty() ? "(untitled)" : e.info.title.c_str();
@@ -61,6 +70,8 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
         ImGui::Text("Yaw %.0f   Pitch %.0f", camera.yaw, camera.pitch);
         ImGui::SliderFloat("FOV", &camera.fov, 30.0f, 90.0f, "%.0f deg");
         ImGui::SliderFloat("Speed", &camera.speed, 0.5f, 10.0f, "%.1f m/s");
+        ImGui::SliderFloat("Turn speed", &camera.turnSpeed, 20.0f, 240.0f, "%.0f deg/s");
+        ImGui::SliderFloat("Mouse sens.", &camera.sensitivity, 0.02f, 0.5f, "%.2f");
     }
 
     if (ImGui::CollapsingHeader("Room light", ImGuiTreeNodeFlags_DefaultOpen))
@@ -83,6 +94,15 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
             s.outerAngle = s.innerAngle;
         ImGui::SliderFloat("Height", &s.height, 1.5f, 4.0f, "%.2f m");
         ImGui::SliderFloat("Offset", &s.offset, 0.0f, 3.0f, "%.2f m");
+    }
+
+    if (ImGui::CollapsingHeader("Floor"))
+    {
+        FloorStyle& f = scene.floor;
+        ImGui::Checkbox("Wood texture", &f.useTexture);
+        ImGui::Checkbox("Normal map", &f.useNormalMap);
+        ImGui::SliderFloat("Tile size", &f.tileSize, 0.5f, 6.0f, "%.1f m");
+        ImGui::SliderFloat("Bumpiness", &f.normalStrength, 0.0f, 3.0f);
     }
 
     if (ImGui::CollapsingHeader("Exhibits", ImGuiTreeNodeFlags_DefaultOpen) && !scene.exhibits.empty())
@@ -113,11 +133,28 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
 
         ImGui::ColorEdit3("Color", &e.material.color.x);
         ImGui::SliderFloat("Shininess", &e.material.shininess, 1.0f, 256.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
+        ImGui::Checkbox("Rainbow", &e.material.rainbow);
+    }
+
+    if (ImGui::CollapsingHeader("Sculpture", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        SculptureSettings& s = scene.sculpture;
+        bool changed = false;
+        changed |= ImGui::SliderInt("Sides", &s.sides, 3, 12);
+        changed |= ImGui::SliderInt("Segments", &s.segments, 1, 64);
+        changed |= ImGui::SliderFloat("Twist", &s.twist, -360.0f, 360.0f, "%.0f deg");
+        changed |= ImGui::SliderFloat("Taper", &s.taper, 0.0f, 0.9f, "%.2f");
+        if (changed)
+            s.dirty = true;
+        ImGui::SliderFloat("Spin", &s.spin, -90.0f, 90.0f, "%.0f deg/s");
+
+        // sides * segments quads (2 triangles each) + 2 caps (sides triangles each)
+        ImGui::TextDisabled("%d triangles", s.sides * s.segments * 2 + s.sides * 2);
     }
 
     ImGui::Separator();
     ImGui::Checkbox("Show help (H)", &showHelp);
-    ImGui::TextDisabled("Tab hides all UI");
+    ImGui::TextDisabled("Tab hides all UI  |  M = mouse look");
 
     ImGui::End();
 }

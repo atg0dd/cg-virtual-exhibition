@@ -20,6 +20,9 @@ void endFrame();
 bool wantsMouse();
 bool wantsKeyboard();
 
+// Off while the mouse turns the camera, so the hidden cursor can't click GUI windows
+void setMouseEnabled(bool enabled);
+
 // FPS, camera, light, exhibit selection + transform/material editing
 void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& showHelp);
 

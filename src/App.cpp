@@ -3,12 +3,15 @@
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 
+#include <cmath>
 #include <cstdio>
 
 #include "ExhibitData.h"
 #include "Gui.h"
 #include "ObjLoader.h"
+#include "Procedural.h"
 #include "Room.h"
+#include "Texture.h"
 
 static const int SCR_WIDTH = 1280;
 static const int SCR_HEIGHT = 720;
@@ -71,6 +74,8 @@ App::~App()
 {
     // GL objects must be deleted while the context still exists
     m_meshes.clear();
+    m_floorColor.reset();
+    m_floorNormal.reset();
     m_renderer.reset();
     if (m_guiReady)
         gui::shutdown();
@@ -83,8 +88,32 @@ void App::loadScene()
 {
     m_scene.room = room::buildRoom();
     m_scene.exhibits = createExhibits();
+
+    // The procedural sculpture stands on the floor in the middle of the room
+    Exhibit sculpture;
+    sculpture.modelFile = SCULPTURE_MODEL;
+    sculpture.transform.position = glm::vec3(0.0f, 0.0f, 0.5f);
+    sculpture.transform.scale = glm::vec3(1.3f);
+    sculpture.material.rainbow = true;
+    sculpture.material.shininess = 64.0f;
+    sculpture.info.title = "Twisted Prism";
+    sculpture.info.year = 2026;
+    sculpture.info.creator = "Generated in code by this project";
+    sculpture.info.description =
+        "This sculpture is not loaded from a file. Every frame it could be rebuilt from "
+        "a few numbers: a polygon is copied up the height, each copy rotated a little "
+        "more than the one below. Change the sides, segments, twist and taper in the "
+        "Control Panel to generate a new shape.";
+    m_scene.exhibits.push_back(sculpture);
+
     for (Exhibit& e : m_scene.exhibits)
         e.mesh = getMesh(e.modelFile);
+
+    // Wood floor (CC0, ambientCG WoodFloor051). If a file is missing the floor keeps its plain color.
+    m_floorColor = std::make_unique<Texture>(ASSET_DIR "textures/wood_floor_color.jpg");
+    m_floorNormal = std::make_unique<Texture>(ASSET_DIR "textures/wood_floor_normal.jpg");
+    m_scene.floor.colorMap = m_floorColor.get();
+    m_scene.floor.normalMap = m_floorNormal.get();
 
     m_scene.light.position = glm::vec3(0.0f, room::HEIGHT - 0.5f, 0.0f);
     m_scene.spots.height = room::HEIGHT - 0.3f;
@@ -99,6 +128,9 @@ const Mesh* App::getMesh(const std::string& modelFile)
     if (found != m_meshes.end())
         return found->second.get();
 
+    if (modelFile == SCULPTURE_MODEL)
+        return rebuildSculpture();
+
     std::vector<Vertex> vertices;
     if (modelFile.empty() || !obj::load(ASSET_DIR "models/" + modelFile, vertices))
     {
@@ -112,17 +144,36 @@ const Mesh* App::getMesh(const std::string& modelFile)
     return slot.get();
 }
 
+// (Re)generates the sculpture mesh from the current settings and points every
+// exhibit that uses it at the new mesh (the old one is deleted).
+const Mesh* App::rebuildSculpture()
+{
+    const SculptureSettings& s = m_scene.sculpture;
+    auto& slot = m_meshes[SCULPTURE_MODEL];
+    slot = std::make_unique<Mesh>(procedural::twistedPrism(s.sides, s.segments, s.twist, s.taper));
+
+    for (Exhibit& e : m_scene.exhibits)
+        if (e.modelFile == SCULPTURE_MODEL)
+            e.mesh = slot.get();
+    return slot.get();
+}
+
 void App::onKey(int key)
 {
     if (key == GLFW_KEY_ESCAPE)
     {
-        glfwSetWindowShouldClose(m_window, true);
+        if (m_mouseLook)
+            m_mouseLook = false;   // first Esc only gives the cursor back
+        else
+            glfwSetWindowShouldClose(m_window, true);
         return;
     }
     if (gui::wantsKeyboard())   // typing into an ImGui field
         return;
 
-    if (key == GLFW_KEY_H)
+    if (key == GLFW_KEY_M)
+        m_mouseLook = !m_mouseLook;
+    else if (key == GLFW_KEY_H)
         m_showHelp = !m_showHelp;
     else if (key == GLFW_KEY_TAB)
         m_showUi = !m_showUi;
@@ -136,18 +187,24 @@ void App::onKey(int key)
 
 void App::processInput(float deltaTime)
 {
-    // Mouse look while the right button is held (unless the click started on a GUI window)
+    // Mouse look: always in mouse-look mode (M), or while the right button is held
+    // (unless that click started on a GUI window). The cursor is hidden and captured meanwhile.
     const bool rightDown = glfwGetMouseButton(m_window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
-    if (rightDown && !m_looking && !gui::wantsMouse())
+    const bool wantLook = m_mouseLook || (rightDown && (m_looking || !gui::wantsMouse()));
+    if (wantLook && !m_looking)
     {
         m_looking = true;
         glfwSetInputMode(m_window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        if (glfwRawMouseMotionSupported())
+            glfwSetInputMode(m_window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);   // no OS mouse acceleration
         glfwGetCursorPos(m_window, &m_lastX, &m_lastY);
+        gui::setMouseEnabled(false);
     }
-    else if (!rightDown && m_looking)
+    else if (!wantLook && m_looking)
     {
         m_looking = false;
         glfwSetInputMode(m_window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+        gui::setMouseEnabled(true);
     }
 
     if (m_looking)
@@ -170,6 +227,13 @@ void App::processInput(float deltaTime)
         if (down(GLFW_KEY_D)) m_camera.move(CameraMove::Right,    deltaTime, fast);
         if (down(GLFW_KEY_E)) m_camera.move(CameraMove::Up,       deltaTime, fast);
         if (down(GLFW_KEY_Q)) m_camera.move(CameraMove::Down,     deltaTime, fast);
+
+        // Arrow keys turn the head
+        const float turn = m_camera.turnSpeed * deltaTime;
+        if (down(GLFW_KEY_LEFT))  m_camera.turn(-turn, 0.0f);
+        if (down(GLFW_KEY_RIGHT)) m_camera.turn( turn, 0.0f);
+        if (down(GLFW_KEY_UP))    m_camera.turn(0.0f,  turn);
+        if (down(GLFW_KEY_DOWN))  m_camera.turn(0.0f, -turn);
     }
 
     // Stay inside the room
@@ -192,6 +256,16 @@ void App::run()
 
         glfwPollEvents();
         processInput(deltaTime);
+
+        // Sculpture: rebuild if its shape changed in the GUI, and turn it like a turntable
+        if (m_scene.sculpture.dirty)
+        {
+            rebuildSculpture();
+            m_scene.sculpture.dirty = false;
+        }
+        for (Exhibit& e : m_scene.exhibits)
+            if (e.modelFile == SCULPTURE_MODEL)
+                e.transform.rotation.y = std::fmod(e.transform.rotation.y + m_scene.sculpture.spin * deltaTime, 360.0f);
 
         // Pedestals follow the exhibits, even after they are moved in the GUI
         m_scene.pedestals = room::buildPedestals(m_scene.exhibits);

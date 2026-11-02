@@ -8,6 +8,7 @@
 #include "Mesh.h"
 #include "Renderer.h"
 #include "Scene.h"
+#include "Texture.h"
 
 struct GLFWwindow;
 
@@ -29,6 +30,7 @@ public:
 private:
     void loadScene();
     const Mesh* getMesh(const std::string& modelFile);
+    const Mesh* rebuildSculpture();
     void processInput(float deltaTime);
 
     GLFWwindow* m_window = nullptr;
@@ -36,6 +38,8 @@ private:
 
     std::unique_ptr<Renderer> m_renderer;
     std::map<std::string, std::unique_ptr<Mesh>> m_meshes;   // loaded once, shared by exhibits
+    std::unique_ptr<Texture> m_floorColor;
+    std::unique_ptr<Texture> m_floorNormal;
 
     Scene m_scene;
     Camera m_camera;
@@ -44,6 +48,7 @@ private:
     bool m_showUi = true;
     bool m_showHelp = true;
 
-    bool m_looking = false;   // right mouse held -> mouse look
+    bool m_mouseLook = false; // M toggles: mouse turns the camera without holding a button
+    bool m_looking = false;   // cursor currently captured (mouse-look mode or right mouse held)
     double m_lastX = 0.0, m_lastY = 0.0;
 };

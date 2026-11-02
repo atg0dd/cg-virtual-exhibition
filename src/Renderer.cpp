@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include "Texture.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,8 +19,9 @@ SpotPlacement placeSpot(const Exhibit& e, const SpotlightSettings& s)
 {
     const glm::vec3 base = e.transform.position;
 
+    // Exhibits near the middle of the room are lit from the front (+z, where visitors enter)
     glm::vec2 toCenter = -glm::vec2(base.x, base.z);
-    toCenter = (glm::length(toCenter) > 0.01f) ? glm::normalize(toCenter) : glm::vec2(0.0f, 1.0f);
+    toCenter = (glm::length(toCenter) > 1.5f) ? glm::normalize(toCenter) : glm::vec2(0.0f, 1.0f);
 
     SpotPlacement p;
     p.position = glm::vec3(base.x + toCenter.x * s.offset, s.height, base.z + toCenter.y * s.offset);
@@ -28,6 +30,13 @@ SpotPlacement placeSpot(const Exhibit& e, const SpotlightSettings& s)
     const glm::vec3 target = base + glm::vec3(0.0f, 0.5f * e.transform.scale.y, 0.0f);
     p.direction = glm::normalize(target - p.position);
     return p;
+}
+
+// The floor is the wide box whose top surface is at y = 0
+bool isFloor(const SceneObject& obj)
+{
+    const float top = obj.transform.position.y + 0.5f * obj.transform.scale.y;
+    return std::abs(top) < 0.01f && obj.transform.scale.x > 2.0f && obj.transform.scale.z > 2.0f;
 }
 
 } // namespace
@@ -50,9 +59,17 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     m_shader.setVec3("lightPos", scene.light.position);
     m_shader.setVec3("lightColor", scene.light.color * scene.light.intensity);
     setSpotlights(scene);
+    setFloor(scene.floor);
 
     for (const SceneObject& obj : scene.room)
+    {
+        const bool floor = isFloor(obj);
+        m_shader.setFloat("floorTexture", floor && m_floorTextured ? 1.0f : 0.0f);
+        m_shader.setFloat("floorNormal", floor && m_floorNormalMapped ? 1.0f : 0.0f);
         drawObject(*m_cube, obj.transform, obj.material, false);
+    }
+    m_shader.setFloat("floorTexture", 0.0f);
+    m_shader.setFloat("floorNormal", 0.0f);
 
     for (const SceneObject& obj : scene.pedestals)
         drawObject(*m_cube, obj.transform, obj.material, false);
@@ -100,6 +117,23 @@ void Renderer::setSpotlights(const Scene& scene)
     }
 }
 
+void Renderer::setFloor(const FloorStyle& floor)
+{
+    // Texture units: 0 = wood color, 1 = wood normal map
+    m_floorTextured = floor.useTexture && floor.colorMap && floor.colorMap->valid();
+    m_floorNormalMapped = floor.useNormalMap && floor.normalMap && floor.normalMap->valid();
+
+    if (m_floorTextured)
+        floor.colorMap->bind(0);
+    if (m_floorNormalMapped)
+        floor.normalMap->bind(1);
+
+    m_shader.setInt("floorColorMap", 0);
+    m_shader.setInt("floorNormalMap", 1);
+    m_shader.setFloat("floorTile", std::max(floor.tileSize, 0.05f));
+    m_shader.setFloat("normalStrength", floor.normalStrength);
+}
+
 void Renderer::drawObject(const Mesh& mesh, const Transform& transform, const Material& material,
                           bool highlight, bool emissive)
 {
@@ -108,5 +142,6 @@ void Renderer::drawObject(const Mesh& mesh, const Transform& transform, const Ma
     m_shader.setFloat("shininess", material.shininess);
     m_shader.setFloat("highlight", highlight ? 1.0f : 0.0f);
     m_shader.setFloat("emissive", emissive ? 1.0f : 0.0f);
+    m_shader.setFloat("rainbow", material.rainbow ? 1.0f : 0.0f);
     mesh.draw();
 }
