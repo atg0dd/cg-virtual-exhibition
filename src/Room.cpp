@@ -74,6 +74,26 @@ std::vector<SceneObject> buildRoom()
     // Check: run the program, walk around (WASD + hold right mouse to look).
     //        You should be fully enclosed. Walk to each wall to check it.
     // ---------------------------------------------------------------------
+    
+SceneObject backWall;
+backWall.transform.position = glm::vec3(0.0f, HEIGHT / 2.0f, -DEPTH / 2.0f);
+backWall.transform.scale = glm::vec3(WIDTH, HEIGHT, WALL_THICKNESS);
+backWall.material.color = glm::vec3(0.85f, 0.83f, 0.78f);
+backWall.material.shininess = 8.0f;
+parts.push_back(backWall);
+
+SceneObject frontWall = backWall;
+frontWall.transform.position.z = DEPTH / 2.0f;
+parts.push_back(frontWall);
+
+SceneObject leftWall = backWall;
+leftWall.transform.position = glm::vec3(-WIDTH / 2.0f, HEIGHT / 2.0f, 0.0f);
+leftWall.transform.scale = glm::vec3(WALL_THICKNESS, HEIGHT, DEPTH);
+parts.push_back(leftWall);
+
+SceneObject rightWall = leftWall;
+rightWall.transform.position.x = WIDTH / 2.0f;
+parts.push_back(rightWall);
 
 
     // ---------------------------------------------------------------------
@@ -87,6 +107,13 @@ std::vector<SceneObject> buildRoom()
     //        everything goes dark - then your ceiling is too low.
     // ---------------------------------------------------------------------
 
+
+SceneObject ceiling;
+ceiling.transform.position = glm::vec3(0.0f, HEIGHT + WALL_THICKNESS * 0.5f, 0.0f);
+ceiling.transform.scale = glm::vec3(WIDTH, WALL_THICKNESS, DEPTH);
+ceiling.material.color = glm::vec3(0.70f, 0.68f, 0.65f);
+ceiling.material.shininess = 8.0f;
+parts.push_back(ceiling);
 
     return parts;
 }
@@ -124,7 +151,30 @@ std::vector<SceneObject> buildPedestals(const std::vector<Exhibit>& exhibits)
     //        (e.transform.scale.x) so big models get big pedestals.
     // ---------------------------------------------------------------------
 
-    (void)exhibits;   // TODO(A-3): delete this line once you use 'exhibits'
+
+    for (const Exhibit& e : exhibits)
+    {
+        float height = e.transform.position.y;
+
+        if (height <= 0.0f)
+            continue;
+
+        SceneObject p;
+
+        p.transform.position = glm::vec3(
+            e.transform.position.x,
+            height / 2.0f,
+            e.transform.position.z
+        );
+
+        p.transform.scale = glm::vec3(0.8f, height, 0.8f);
+
+        p.material.color = glm::vec3(0.82f, 0.82f, 0.80f);
+        p.material.shininess = 16.0f;
+
+        pedestals.push_back(p);
+    }
+
 
     return pedestals;
 }
