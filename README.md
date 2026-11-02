@@ -1,10 +1,13 @@
 # Museum of Computer Graphics History
 
-Interactive 3D Virtual Exhibition - Computer Graphics final project (Hanyang University ERICA, 20260-2)
+Interactive 3D Virtual Exhibition - Computer Graphics final project (Hanyang University ERICA, 2026-2)
 
-| Bayasgalan | Lead, rendering engine 
-| Baterdene | |
-| Enkhjin | |
+## Team
+| Member | Role | Work |
+|---|---|---|
+| Bayasgalan Erdenebat | Team lead, rendering engine | Architecture and build setup, shaders and Phong lighting, spotlights, first-person camera, OBJ loader, renderer, ImGui control panel, procedural twisted sculpture, normal-mapped wood floor, 3D model assets |
+| Baterdene | Exhibition hall | Walls, ceiling and pedestals (`src/Room.cpp`) |
+| Enkhjin | Exhibit content & UI | Exhibit data and history texts, exhibit info card, help window (`src/ExhibitData.cpp`, `src/GuiPanels.cpp`) |
 
 ## Tech stack
 C++, OpenGL 4.1 (core) + GLSL shaders, GLFW, GLAD, GLM, ImGui
