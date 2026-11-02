@@ -93,7 +93,7 @@ void App::loadScene()
     Exhibit sculpture;
     sculpture.modelFile = SCULPTURE_MODEL;
     sculpture.transform.position = glm::vec3(0.0f, 0.0f, 0.5f);
-    sculpture.transform.scale = glm::vec3(1.3f);
+    sculpture.transform.scale = glm::vec3(0.7f);
     sculpture.material.rainbow = true;
     sculpture.material.shininess = 64.0f;
     sculpture.info.title = "Twisted Prism";

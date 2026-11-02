@@ -50,6 +50,17 @@ void drawExhibitInfo(const Exhibit& exhibit)
     //
     // Check: press 1..5, the card changes and long text wraps nicely.
     // ---------------------------------------------------------------------
+    ImGui::Text("Year: %d", exhibit.info.year);
+    ImGui::Text("Creator: %s", exhibit.info.creator.c_str());
+
+    ImGui::Spacing();
+    ImGui::Separator();
+
+    ImGui::TextWrapped("%s", exhibit.info.description.c_str());
+
+    ImGui::Separator();
+    ImGui::TextDisabled("Model: %s", exhibit.modelFile.c_str());
+    ImGui::TextDisabled("Press 1-5 to switch exhibits");
 
 
     ImGui::End();
@@ -81,6 +92,24 @@ void drawHelpWindow(bool* open)
     //
     // Check: press H to hide/show the window; every listed key really works.
     // ---------------------------------------------------------------------
+    ImGui::BulletText("E / Q  -  Move up / down");
+    ImGui::BulletText("Left Shift  -  Run");
+    ImGui::BulletText("Right Mouse Button + Mouse  -  Look around");
+    ImGui::BulletText("1 - 5  -  Select an exhibit");
+    ImGui::BulletText("H  -  Show / hide Help window");
+    ImGui::BulletText("Tab  -  Show / hide UI");
+    ImGui::BulletText("ESC  -  Quit application");
+
+    ImGui::SeparatorText("About");
+
+    ImGui::TextWrapped("Museum of Computer Graphics History");
+    ImGui::Text("Course: Computer Graphics");
+
+    ImGui::Spacing();
+    ImGui::TextWrapped("Team Members:");
+    ImGui::BulletText("Bayasgalan");
+    ImGui::BulletText("Bat-Erdene");
+    ImGui::BulletText("Enkhjin");
 
 
     ImGui::End();
