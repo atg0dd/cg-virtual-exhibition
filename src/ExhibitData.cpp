@@ -57,6 +57,101 @@ std::vector<Exhibit> createExhibits()
         "Pixar's Toy Story, and countless papers.";
 
     list.push_back(teapot);
+    // ---------------------------------------------------------------------
+// EXHIBIT 2: Stanford Bunny
+// ---------------------------------------------------------------------
+    Exhibit bunny;
+    bunny.modelFile = "bunny.obj";
+
+    bunny.transform.position = glm::vec3(-5.0f, 1.0f, -4.0f);
+    bunny.transform.rotation = glm::vec3(0.0f, 50.0f, 0.0f);
+    bunny.transform.scale = glm::vec3(1.0f);
+
+    bunny.material.color = glm::vec3(0.85f, 0.72f, 0.55f);
+    bunny.material.shininess = 32.0f;
+
+    bunny.info.title = "Stanford Bunny";
+    bunny.info.year = 1994;
+    bunny.info.creator = "Greg Turk and Marc Levoy";
+    bunny.info.description =
+        "The Stanford Bunny was created from 3D scans of a real ceramic rabbit. "
+        "Greg Turk and Marc Levoy combined multiple range scans to build a detailed "
+        "polygon model. It became a famous test model for computer graphics research.";
+
+    list.push_back(bunny);
+
+
+    // ---------------------------------------------------------------------
+    // EXHIBIT 3: Stanford Dragon
+    // ---------------------------------------------------------------------
+    Exhibit dragon;
+    dragon.modelFile = "dragon.obj";
+
+    dragon.transform.position = glm::vec3(5.0f, 1.0f, -4.0f);
+    dragon.transform.rotation = glm::vec3(0.0f, -50.0f, 0.0f);
+    dragon.transform.scale = glm::vec3(0.8f);
+
+    dragon.material.color = glm::vec3(0.25f, 0.65f, 0.40f);
+    dragon.material.shininess = 96.0f;
+
+    dragon.info.title = "Stanford Dragon";
+    dragon.info.year = 1996;
+    dragon.info.creator = "Stanford University Computer Graphics Laboratory";
+    dragon.info.description =
+        "The Stanford Dragon was created by scanning a real dragon figurine. "
+        "Around 70 scans were combined to capture its complex shape. "
+        "Its high number of triangles makes it useful for testing mesh simplification "
+        "and other graphics algorithms.";
+
+    list.push_back(dragon);
+
+
+    // ---------------------------------------------------------------------
+    // EXHIBIT 4: Blender Suzanne
+    // ---------------------------------------------------------------------
+    Exhibit suzanne;
+    suzanne.modelFile = "suzanne.obj";
+
+    suzanne.transform.position = glm::vec3(-5.0f, 1.0f, 2.0f);
+    suzanne.transform.rotation = glm::vec3(0.0f, 110.0f, 0.0f);
+    suzanne.transform.scale = glm::vec3(1.0f);
+
+    suzanne.material.color = glm::vec3(0.85f, 0.55f, 0.25f);
+    suzanne.material.shininess = 64.0f;
+
+    suzanne.info.title = "Blender Suzanne";
+    suzanne.info.year = 2002;
+    suzanne.info.creator = "Willem-Paul van Overbruggen";
+    suzanne.info.description =
+        "Suzanne is a stylized monkey head included in Blender as a special 3D model. "
+        "It was created as a playful addition to the software and became its mascot. "
+        "Artists often use Suzanne to test materials, lighting and 3D effects.";
+
+    list.push_back(suzanne);
+
+
+    // ---------------------------------------------------------------------
+    // EXHIBIT 5: Spot the Cow
+    // ---------------------------------------------------------------------
+    Exhibit spot;
+    spot.modelFile = "spot.obj";
+
+    spot.transform.position = glm::vec3(5.0f, 1.0f, 2.0f);
+    spot.transform.rotation = glm::vec3(0.0f, -110.0f, 0.0f);
+    spot.transform.scale = glm::vec3(1.0f);
+
+    spot.material.color = glm::vec3(0.80f, 0.80f, 0.85f);
+    spot.material.shininess = 32.0f;
+
+    spot.info.title = "Spot the Cow";
+    spot.info.year = 2012;
+    spot.info.creator = "Keenan Crane";
+    spot.info.description =
+        "Spot is a simple cartoon cow model created for computer graphics research. "
+        "Its clear shape makes it useful for studying mesh processing and subdivision. "
+        "It is a friendly example of how 3D models can be used to test geometry algorithms.";
+
+    list.push_back(spot);
 
     // ---------------------------------------------------------------------
     // TODO(B-1): add 4 more exhibits by copying the block above.
