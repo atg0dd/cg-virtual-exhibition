@@ -94,15 +94,17 @@ std::vector<Exhibit> createExhibits()
     dragon.material.color = glm::vec3(0.25f, 0.65f, 0.40f);
     dragon.material.shininess = 96.0f;
 
-    dragon.info.title = "Asian Dragon";
-    dragon.info.year = 0;   // scan year not published on the repository page
-    dragon.info.creator = "XYZ RGB Inc., Stanford 3D Scanning Repository";
+    // TODO: dragon.obj is currently the XYZ RGB Asian Dragon (a different scan).
+    //       Replace it with the official 1996 Stanford Dragon (dragon_recon from
+    //       graphics.stanford.edu/data/3Dscanrep, converted to OBJ).
+    dragon.info.title = "Stanford Dragon";
+    dragon.info.year = 1996;
+    dragon.info.creator = "Stanford University Computer Graphics Laboratory";
     dragon.info.description =
-        "A Chinese dragon statuette scanned by XYZ RGB with a high-resolution laser "
-        "scanner and shared through the Stanford 3D Scanning Repository, home of the "
-        "famous 1996 Stanford Dragon. The full scan has over 7 million triangles; the "
-        "copy shown here is simplified to about 250 thousand, and it still loads in a "
-        "fraction of a second.";
+        "The Stanford Dragon was created by scanning a real dragon figurine. "
+        "Around 70 scans were combined to capture its complex shape. "
+        "Its high number of triangles makes it useful for testing mesh simplification "
+        "and other graphics algorithms.";
 
     list.push_back(dragon);
 
