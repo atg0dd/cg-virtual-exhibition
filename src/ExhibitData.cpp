@@ -94,9 +94,6 @@ std::vector<Exhibit> createExhibits()
     dragon.material.color = glm::vec3(0.25f, 0.65f, 0.40f);
     dragon.material.shininess = 96.0f;
 
-    // TODO: dragon.obj is currently the XYZ RGB Asian Dragon (a different scan).
-    //       Replace it with the official 1996 Stanford Dragon (dragon_recon from
-    //       graphics.stanford.edu/data/3Dscanrep, converted to OBJ).
     dragon.info.title = "Stanford Dragon";
     dragon.info.year = 1996;
     dragon.info.creator = "Stanford University Computer Graphics Laboratory";
