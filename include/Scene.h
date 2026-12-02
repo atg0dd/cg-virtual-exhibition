@@ -90,7 +90,7 @@ struct PointLight
 {
     glm::vec3 position{0.0f, 3.5f, 0.0f};
     glm::vec3 color{1.0f};
-    float intensity = 0.7f;
+    float intensity = 0.45f;
 };
 
 // One spotlight hangs above every exhibit and aims at it automatically.
@@ -142,7 +142,7 @@ struct Scene
     std::vector<Exhibit> exhibits;
     std::vector<WallPanel> panels;       // built once by timeline::buildPanels()
 
-    glm::vec3 ambient{0.10f};
+    glm::vec3 ambient{0.22f};   // sRGB; ~0.035 linear after gamma decoding
     // Gamma correction: do the lighting math on LINEAR light values and encode the
     // result for the monitor (sRGB) at the very end. Colors picked in the GUI are sRGB.
     bool gammaCorrection = true;
