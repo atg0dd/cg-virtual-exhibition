@@ -143,6 +143,9 @@ struct Scene
     std::vector<WallPanel> panels;       // built once by timeline::buildPanels()
 
     glm::vec3 ambient{0.10f};
+    // Gamma correction: do the lighting math on LINEAR light values and encode the
+    // result for the monitor (sRGB) at the very end. Colors picked in the GUI are sRGB.
+    bool gammaCorrection = true;
     PointLight light;
     SpotlightSettings spots;
     SculptureSettings sculpture;
