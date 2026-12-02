@@ -57,7 +57,25 @@ struct Exhibit
     Material material;
     ExhibitInfo info;
 
-    const Mesh* mesh = nullptr; // set by App after loading; a placeholder cube if the file is missing
+    // Optional image wrapped onto the model with the UVs stored in its .obj file,
+    // e.g. "spot_texture.png" inside assets/textures/. Empty = plain material color.
+    std::string textureFile;
+
+    const Mesh* mesh = nullptr;       // set by App after loading; a placeholder cube if the file is missing
+    const Texture* texture = nullptr; // set by App after loading textureFile; nullptr = not used
+};
+
+// A flat picture hanging on a wall: the timeline, signs, labels  (Timeline.cpp, teammate D)
+// Drawn as a 1 x 1 square in the XY plane that faces +Z, then
+// stretched by transform.scale (x = width, y = height; z is ignored),
+// turned by transform.rotation and moved to transform.position (its CENTER).
+struct WallPanel
+{
+    Transform transform;
+    std::string imageFile;            // inside assets/textures/, e.g. "timeline.png"
+    glm::vec3 color{0.95f};           // used when the image is missing (a plain board)
+
+    const Texture* texture = nullptr; // set by App after loading imageFile
 };
 
 // A box drawn with the cube mesh: floor, walls, ceiling, pedestals.
@@ -116,6 +134,7 @@ struct Scene
     std::vector<SceneObject> room;       // built once by room::buildRoom()
     std::vector<SceneObject> pedestals;  // rebuilt every frame so they follow moved exhibits
     std::vector<Exhibit> exhibits;
+    std::vector<WallPanel> panels;       // built once by timeline::buildPanels()
 
     glm::vec3 ambient{0.10f};
     PointLight light;

@@ -25,6 +25,10 @@ uniform float floorNormal;     // 1.0 = per-pixel normal from the normal map
 uniform float floorTile;       // meters covered by one copy of the texture
 uniform float normalStrength;  // scales the bumps: 0 = flat
 
+// Image on an exhibit or wall panel, read with the mesh's own UVs (vUV)
+uniform sampler2D albedoMap;
+uniform float useAlbedoMap;    // 1.0 = color comes from albedoMap
+
 uniform vec3 viewPos;
 uniform vec3 ambientColor; // light that reaches everything, so shadows aren't pure black
 
@@ -77,6 +81,8 @@ void main()
     // Base surface color. Rainbow: hue changes with height and across the surface,
     // in the model's own space so the colors stay stuck to it when it turns.
     vec3 albedo = objectColor;
+    if (useAlbedoMap > 0.5)
+        albedo = texture(albedoMap, vUV).rgb;
     if (rainbow > 0.5)
         albedo = hsv2rgb(fract(0.85 * vLocalPos.y + 0.6 * (vLocalPos.x - vLocalPos.z)), 0.7, 1.0);
 

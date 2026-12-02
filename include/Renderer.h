@@ -2,6 +2,8 @@
 
 #include <memory>
 
+#include "Texture.h"
+
 #include "Camera.h"
 #include "Mesh.h"
 #include "Scene.h"
@@ -22,10 +24,12 @@ private:
     void setSpotlights(const Scene& scene);
     void setFloor(const FloorStyle& floor);
     void drawObject(const Mesh& mesh, const Transform& transform, const Material& material,
-                    bool highlight, bool emissive = false);
+                    bool highlight, bool emissive = false, const Texture* texture = nullptr);
 
     Shader m_shader;
     std::unique_ptr<Mesh> m_cube;   // used for floor, walls, ceiling, pedestals, lamps
+    std::unique_ptr<Mesh> m_quad;   // used for wall panels (timeline, signs)
+    std::unique_ptr<Texture> m_white; // bound to unused sampler units, so none is ever empty
     bool m_floorTextured = false;
     bool m_floorNormalMapped = false;
 };

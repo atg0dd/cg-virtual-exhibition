@@ -43,7 +43,9 @@ bool isFloor(const SceneObject& obj)
 
 Renderer::Renderer()
     : m_shader(SHADER_DIR "basic.vert", SHADER_DIR "basic.frag"),
-      m_cube(std::make_unique<Mesh>(Mesh::cubeVertices()))
+      m_cube(std::make_unique<Mesh>(Mesh::cubeVertices())),
+      m_quad(std::make_unique<Mesh>(Mesh::quadVertices())),
+      m_white(std::make_unique<Texture>(255, 255, 255))
 {
 }
 
@@ -78,7 +80,18 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     {
         const Exhibit& e = scene.exhibits[i];
         const Mesh& mesh = e.mesh ? *e.mesh : *m_cube;
-        drawObject(mesh, e.transform, e.material, i == selectedExhibit);
+        drawObject(mesh, e.transform, e.material, i == selectedExhibit, false, e.texture);
+    }
+
+    // Wall panels (timeline, signs): matte pictures, visible from the front only
+    for (const WallPanel& panel : scene.panels)
+    {
+        Transform t = panel.transform;
+        t.scale.z = 1.0f;   // the quad is flat; z scale has no meaning
+        Material matte;
+        matte.color = panel.color;
+        matte.shininess = 4.0f;
+        drawObject(*m_quad, t, matte, false, false, panel.texture);
     }
 
     // Lamp fixtures: small glowing boxes where the spotlights are
@@ -130,13 +143,18 @@ void Renderer::setFloor(const FloorStyle& floor)
 
     m_shader.setInt("floorColorMap", 0);
     m_shader.setInt("floorNormalMap", 1);
+    m_shader.setInt("albedoMap", 2);   // exhibit / wall panel images (bound per object)
     m_shader.setFloat("floorTile", std::max(floor.tileSize, 0.05f));
     m_shader.setFloat("normalStrength", floor.normalStrength);
 }
 
 void Renderer::drawObject(const Mesh& mesh, const Transform& transform, const Material& material,
-                          bool highlight, bool emissive)
+                          bool highlight, bool emissive, const Texture* texture)
 {
+    const bool textured = texture && texture->valid();
+    (textured ? texture : m_white.get())->bind(2);
+    m_shader.setFloat("useAlbedoMap", textured ? 1.0f : 0.0f);
+
     m_shader.setMat4("model", transform.matrix());
     m_shader.setVec3("objectColor", material.color);
     m_shader.setFloat("shininess", material.shininess);
