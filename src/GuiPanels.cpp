@@ -23,18 +23,20 @@
 
 #include <imgui.h>
 
+#include <cfloat>
+
 namespace gui {
 
 // Shown for the exhibit currently selected (keys 1..5 or the Control Panel)
 void drawExhibitInfo(const Exhibit& exhibit)
 {
-    // Bottom-right corner of the screen, on first launch only
+    // Always pinned to the bottom-right corner; it grows upward with longer text
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - 10.0f, vp->WorkPos.y + vp->WorkSize.y - 10.0f),
-                            ImGuiCond_FirstUseEver, ImVec2(1.0f, 1.0f));
-    ImGui::SetNextWindowSize(ImVec2(380, 0), ImGuiCond_FirstUseEver);
-
-    ImGui::Begin("Exhibit");
+                            ImGuiCond_Always, ImVec2(1.0f, 1.0f));
+    // Fixed width, height grows with the text (an old imgui.ini can't shrink it)
+    ImGui::SetNextWindowSizeConstraints(ImVec2(380, 0), ImVec2(380, FLT_MAX));
+    ImGui::Begin("Exhibit", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
     // EXAMPLE (done for you): the title
     ImGui::SeparatorText(exhibit.info.title.c_str());
@@ -50,7 +52,10 @@ void drawExhibitInfo(const Exhibit& exhibit)
     //
     // Check: press 1..5, the card changes and long text wraps nicely.
     // ---------------------------------------------------------------------
-    ImGui::Text("Year: %d", exhibit.info.year);
+    if (exhibit.info.year > 0)
+        ImGui::Text("Year: %d", exhibit.info.year);
+    else
+        ImGui::Text("Year: unknown");
     ImGui::Text("Creator: %s", exhibit.info.creator.c_str());
 
     ImGui::Spacing();
@@ -60,7 +65,7 @@ void drawExhibitInfo(const Exhibit& exhibit)
 
     ImGui::Separator();
     ImGui::TextDisabled("Model: %s", exhibit.modelFile.c_str());
-    ImGui::TextDisabled("Press 1-5 to switch exhibits");
+    ImGui::TextDisabled("Press 1-6 to switch exhibits");
 
 
     ImGui::End();
@@ -73,7 +78,7 @@ void drawHelpWindow(bool* open)
         return;
 
     ImGui::SetNextWindowPos(ImVec2(350, 10), ImGuiCond_FirstUseEver);
-    ImGui::Begin("Help", open);   // passing 'open' adds an [x] close button
+    ImGui::Begin("Help", open, ImGuiWindowFlags_AlwaysAutoResize);   // passing 'open' adds an [x] close button
 
     ImGui::SeparatorText("Controls");
 
@@ -92,13 +97,15 @@ void drawHelpWindow(bool* open)
     //
     // Check: press H to hide/show the window; every listed key really works.
     // ---------------------------------------------------------------------
+    ImGui::BulletText("Arrow keys  -  Turn / look up and down");
+    ImGui::BulletText("M  -  Mouse-look mode on / off");
     ImGui::BulletText("E / Q  -  Move up / down");
     ImGui::BulletText("Left Shift  -  Run");
     ImGui::BulletText("Right Mouse Button + Mouse  -  Look around");
-    ImGui::BulletText("1 - 5  -  Select an exhibit");
+    ImGui::BulletText("1 - 6  -  Select an exhibit");
     ImGui::BulletText("H  -  Show / hide Help window");
     ImGui::BulletText("Tab  -  Show / hide UI");
-    ImGui::BulletText("ESC  -  Quit application");
+    ImGui::BulletText("Esc  -  Leave mouse-look, otherwise quit");
 
     ImGui::SeparatorText("About");
 
