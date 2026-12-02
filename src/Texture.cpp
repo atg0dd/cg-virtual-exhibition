@@ -26,7 +26,7 @@ static bool hasAnisotropy()
     return false;
 }
 
-Texture::Texture(const std::string& path)
+Texture::Texture(const std::string& path, bool srgb)
 {
     // Image files start at the top row, OpenGL's v = 0 is the bottom row
     stbi_set_flip_vertically_on_load(true);
@@ -44,8 +44,8 @@ Texture::Texture(const std::string& path)
     {
         case 1: format = GL_RED;  internalFormat = GL_R8;    break;
         case 2: format = GL_RG;   internalFormat = GL_RG8;   break;
-        case 3: format = GL_RGB;  internalFormat = GL_RGB8;  break;
-        default: format = GL_RGBA; internalFormat = GL_RGBA8; break;
+        case 3: format = GL_RGB;  internalFormat = srgb ? GL_SRGB8 : GL_RGB8;  break;
+        default: format = GL_RGBA; internalFormat = srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8; break;
     }
 
     glGenTextures(1, &m_id);
