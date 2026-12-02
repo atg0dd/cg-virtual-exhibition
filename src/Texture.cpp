@@ -72,6 +72,17 @@ Texture::Texture(const std::string& path)
     std::printf("Texture: loaded %s (%dx%d, %d channels)\n", path.c_str(), width, height, channels);
 }
 
+Texture::Texture(unsigned char r, unsigned char g, unsigned char b)
+{
+    const unsigned char pixel[3] = {r, g, b};
+    glGenTextures(1, &m_id);
+    glBindTexture(GL_TEXTURE_2D, m_id);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, 1, 1, 0, GL_RGB, GL_UNSIGNED_BYTE, pixel);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+
 Texture::~Texture()
 {
     if (m_id)

@@ -9,9 +9,11 @@
 #include "ExhibitData.h"
 #include "Gui.h"
 #include "ObjLoader.h"
+#include "Picking.h"
 #include "Procedural.h"
 #include "Room.h"
 #include "Texture.h"
+#include "Timeline.h"
 
 static const int SCR_WIDTH = 1280;
 static const int SCR_HEIGHT = 720;
@@ -22,6 +24,14 @@ static void keyCallback(GLFWwindow* window, int key, int /*scancode*/, int actio
         return;
     if (auto* app = static_cast<App*>(glfwGetWindowUserPointer(window)))
         app->onKey(key);
+}
+
+static void mouseButtonCallback(GLFWwindow* window, int button, int action, int /*mods*/)
+{
+    if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS)
+        return;
+    if (auto* app = static_cast<App*>(glfwGetWindowUserPointer(window)))
+        app->onMouseClick();
 }
 
 bool App::init()
@@ -58,6 +68,7 @@ bool App::init()
     // Our callback first, then ImGui (which chains to it)
     glfwSetWindowUserPointer(m_window, this);
     glfwSetKeyCallback(m_window, keyCallback);
+    glfwSetMouseButtonCallback(m_window, mouseButtonCallback);
 
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
@@ -74,6 +85,7 @@ App::~App()
 {
     // GL objects must be deleted while the context still exists
     m_meshes.clear();
+    m_textures.clear();
     m_floorColor.reset();
     m_floorNormal.reset();
     m_renderer.reset();
@@ -107,7 +119,15 @@ void App::loadScene()
     m_scene.exhibits.push_back(sculpture);
 
     for (Exhibit& e : m_scene.exhibits)
+    {
         e.mesh = getMesh(e.modelFile);
+        e.texture = getTexture(e.textureFile);
+    }
+
+    // Pictures on the walls (Timeline.cpp)
+    m_scene.panels = timeline::buildPanels();
+    for (WallPanel& panel : m_scene.panels)
+        panel.texture = getTexture(panel.imageFile);
 
     // Wood floor (CC0, ambientCG WoodFloor051). If a file is missing the floor keeps its plain color.
     m_floorColor = std::make_unique<Texture>(ASSET_DIR "textures/wood_floor_color.jpg");
@@ -156,6 +176,43 @@ const Mesh* App::rebuildSculpture()
         if (e.modelFile == SCULPTURE_MODEL)
             e.mesh = slot.get();
     return slot.get();
+}
+
+// Loads each image once from assets/textures/. Empty name or missing file -> nullptr
+// (the object keeps its plain color).
+const Texture* App::getTexture(const std::string& imageFile)
+{
+    if (imageFile.empty())
+        return nullptr;
+
+    auto found = m_textures.find(imageFile);
+    if (found == m_textures.end())
+        found = m_textures.emplace(imageFile, std::make_unique<Texture>(ASSET_DIR "textures/" + imageFile)).first;
+    return found->second->valid() ? found->second.get() : nullptr;
+}
+
+void App::onMouseClick()
+{
+    // Not while the mouse turns the camera, and not when clicking on a GUI window
+    if (m_looking || gui::wantsMouse())
+        return;
+
+    double mouseX = 0.0, mouseY = 0.0;
+    int width = 0, height = 0;
+    glfwGetCursorPos(m_window, &mouseX, &mouseY);
+    glfwGetWindowSize(m_window, &width, &height);   // same units as the cursor position
+    if (width <= 0 || height <= 0)
+        return;
+
+    const float aspect = static_cast<float>(width) / static_cast<float>(height);
+    Ray ray;
+    ray.origin = m_camera.position;
+    ray.direction = picking::rayDirection(mouseX, mouseY, width, height,
+                                          m_camera.projectionMatrix(aspect), m_camera.viewMatrix());
+
+    const int hit = picking::closestHit(ray, m_exhibitBoxes);   // Picking.cpp (teammate C)
+    if (hit >= 0 && hit < static_cast<int>(m_scene.exhibits.size()))
+        m_selected = hit;
 }
 
 void App::onKey(int key)
@@ -242,6 +299,9 @@ void App::processInput(float deltaTime)
     p.x = glm::clamp(p.x, -room::WIDTH * 0.5f + margin, room::WIDTH * 0.5f - margin);
     p.z = glm::clamp(p.z, -room::DEPTH * 0.5f + margin, room::DEPTH * 0.5f - margin);
     p.y = glm::clamp(p.y, 0.3f, room::HEIGHT - margin);
+
+    // Don't walk through pedestals and exhibits (Collision.cpp, teammate C)
+    p = collision::pushOut(p, margin, m_exhibitBoxes);
 }
 
 void App::run()
@@ -269,6 +329,7 @@ void App::run()
 
         // Pedestals follow the exhibits, even after they are moved in the GUI
         m_scene.pedestals = room::buildPedestals(m_scene.exhibits);
+        m_exhibitBoxes = collision::buildExhibitBoxes(m_scene.exhibits);
 
         int fbWidth = 0, fbHeight = 0;
         glfwGetFramebufferSize(m_window, &fbWidth, &fbHeight);

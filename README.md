@@ -40,6 +40,7 @@ Or open the folder in Visual Studio (File > Open > Folder), pick `exhibition.exe
 | Q / E | down / up |
 | Shift | run |
 | 1-9 | select exhibit |
+| Left click | select the exhibit under the mouse |
 | H | help window |
 | Tab | hide / show UI |
 | Esc | leave mouse-look mode, otherwise quit |
@@ -47,5 +48,8 @@ Or open the folder in Visual Studio (File > Open > Folder), pick `exhibition.exe
 ## Code layout
 - `src/App.cpp` window, input, main loop · `Camera` · `Mesh` · `ObjLoader` · `Renderer` · `Shader` · `Gui.cpp`
 - `include/Scene.h` shared data (Transform, Material, Exhibit, Light)
-- Team tasks: `src/Room.cpp` (A), `src/ExhibitData.cpp` + `src/GuiPanels.cpp` (B) - see the TODOs at the top of each file
+- Interim team tasks (done): `src/Room.cpp` (A), `src/ExhibitData.cpp` + `src/GuiPanels.cpp` (B)
+- Final team tasks - see the TODOs at the top of each file:
+  - Baterdene (C): `src/Collision.cpp` (walk into pedestals), `src/Picking.cpp` (left-click an exhibit) - branch `feature/collision`
+  - Enkhjin (D): `src/Timeline.cpp` (timeline wall, title sign), Spot texture in `src/ExhibitData.cpp`, `ASSETS.md` - branch `feature/timeline`
 - Models go in `assets/models/` (see `ASSETS.md`)

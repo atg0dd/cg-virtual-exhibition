@@ -52,3 +52,14 @@ std::vector<Vertex> Mesh::cubeVertices()
     }
     return out;
 }
+
+std::vector<Vertex> Mesh::quadVertices()
+{
+    const glm::vec3 n(0.0f, 0.0f, 1.0f);
+    const Vertex bl{{-0.5f, -0.5f, 0.0f}, n, {0.0f, 0.0f}};
+    const Vertex br{{ 0.5f, -0.5f, 0.0f}, n, {1.0f, 0.0f}};
+    const Vertex tr{{ 0.5f,  0.5f, 0.0f}, n, {1.0f, 1.0f}};
+    const Vertex tl{{-0.5f,  0.5f, 0.0f}, n, {0.0f, 1.0f}};
+    // Counter-clockwise seen from +Z (front face)
+    return {bl, br, tr, tr, tl, bl};
+}

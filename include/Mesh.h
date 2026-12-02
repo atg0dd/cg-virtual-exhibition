@@ -30,6 +30,10 @@ public:
     // Unit cube from -0.5 to 0.5 (from Primitives.h)
     static std::vector<Vertex> cubeVertices();
 
+    // Unit square from -0.5 to 0.5 in the XY plane, facing +Z, UVs 0..1
+    // (bottom-left of the image at the bottom-left corner). Used for wall panels.
+    static std::vector<Vertex> quadVertices();
+
 private:
     GLuint m_vao = 0;
     GLuint m_vbo = 0;

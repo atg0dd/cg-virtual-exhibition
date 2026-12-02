@@ -10,6 +10,7 @@ class Texture
 {
 public:
     explicit Texture(const std::string& path);
+    Texture(unsigned char r, unsigned char g, unsigned char b);   // 1 x 1 pixel of one color
     ~Texture();
 
     Texture(const Texture&) = delete;
