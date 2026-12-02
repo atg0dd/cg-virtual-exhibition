@@ -15,18 +15,31 @@ class Renderer
 {
 public:
     static constexpr int MAX_SPOTS = 8;   // must match MAX_SPOTS in basic.frag
+    static constexpr int SHADOW_SIZE = 1024;   // pixels per side of each spotlight's depth map
 
     Renderer();
+    ~Renderer();
+
+    Renderer(const Renderer&) = delete;
+    Renderer& operator=(const Renderer&) = delete;
 
     void draw(const Scene& scene, const Camera& camera, float aspect, int selectedExhibit);
 
 private:
     void setSpotlights(const Scene& scene);
+    void renderShadowMaps(const Scene& scene, int count);
+    void drawShadowCasters(const Scene& scene);
     void setFloor(const FloorStyle& floor);
     void drawObject(const Mesh& mesh, const Transform& transform, const Material& material,
                     bool highlight, bool emissive = false, const Texture* texture = nullptr);
 
     Shader m_shader;
+    Shader m_shadowShader;      // depth only, for the shadow maps
+
+    // One depth image per spotlight, stored as the layers of one array texture
+    GLuint m_shadowMaps = 0;    // GL_TEXTURE_2D_ARRAY, MAX_SPOTS layers
+    GLuint m_shadowFbo = 0;     // framebuffer that renders into one layer at a time
+    glm::mat4 m_spotMatrices[MAX_SPOTS];   // world -> each spotlight's clip space
     std::unique_ptr<Mesh> m_cube;   // used for floor, walls, ceiling, pedestals, lamps
     std::unique_ptr<Mesh> m_quad;   // used for wall panels (timeline, signs)
     std::unique_ptr<Texture> m_white; // bound to unused sampler units, so none is ever empty

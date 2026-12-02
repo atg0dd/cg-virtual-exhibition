@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <string>
 
 namespace {
@@ -43,14 +44,57 @@ bool isFloor(const SceneObject& obj)
 
 Renderer::Renderer()
     : m_shader(SHADER_DIR "basic.vert", SHADER_DIR "basic.frag"),
+      m_shadowShader(SHADER_DIR "shadow.vert", SHADER_DIR "shadow.frag"),
       m_cube(std::make_unique<Mesh>(Mesh::cubeVertices())),
       m_quad(std::make_unique<Mesh>(Mesh::quadVertices())),
       m_white(std::make_unique<Texture>(255, 255, 255))
 {
+    // Depth texture array: layer i = what spotlight i sees (only depth, no color)
+    glGenTextures(1, &m_shadowMaps);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, m_shadowMaps);
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, MAX_SPOTS,
+                 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+    // Linear filtering + compare mode = the GPU does the depth test itself and blends the
+    // results of the 4 nearest texels (free 2x2 smoothing, "hardware PCF")
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+    // Outside the map = depth 1.0 (farthest) = never in shadow
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    const float border[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    glTexParameterfv(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_BORDER_COLOR, border);
+
+    glGenFramebuffers(1, &m_shadowFbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_shadowFbo);
+    glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, m_shadowMaps, 0, 0);
+    glDrawBuffer(GL_NONE);   // no color output
+    glReadBuffer(GL_NONE);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        std::fprintf(stderr, "Shadow framebuffer is incomplete\n");
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    for (glm::mat4& m : m_spotMatrices)
+        m = glm::mat4(1.0f);
+}
+
+Renderer::~Renderer()
+{
+    glDeleteFramebuffers(1, &m_shadowFbo);
+    glDeleteTextures(1, &m_shadowMaps);
 }
 
 void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int selectedExhibit)
 {
+    const int spotCount = scene.spots.enabled ? std::min(static_cast<int>(scene.exhibits.size()), MAX_SPOTS) : 0;
+    const bool shadows = scene.spots.shadows && spotCount > 0;
+
+    // Pass 1: one depth image per spotlight
+    if (shadows)
+        renderShadowMaps(scene, spotCount);
+
+    // Pass 2: the normal camera view, which reads those depth images
     m_shader.use();
 
     // Same for every object this frame
@@ -62,6 +106,13 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     m_shader.setVec3("lightColor", scene.light.color * scene.light.intensity);
     setSpotlights(scene);
     setFloor(scene.floor);
+
+    glActiveTexture(GL_TEXTURE3);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, m_shadowMaps);
+    m_shader.setInt("shadowMaps", 3);
+    m_shader.setFloat("shadowsOn", shadows ? 1.0f : 0.0f);
+    m_shader.setFloat("softShadows", scene.spots.softShadows ? 1.0f : 0.0f);
+    m_shader.setFloat("normalOffset", scene.spots.normalOffset);
 
     for (const SceneObject& obj : scene.room)
     {
@@ -127,6 +178,75 @@ void Renderer::setSpotlights(const Scene& scene)
         const std::string idx = "[" + std::to_string(i) + "]";
         m_shader.setVec3("spotPos" + idx, p.position);
         m_shader.setVec3("spotDir" + idx, p.direction);
+        m_shader.setMat4("spotMatrix" + idx, m_spotMatrices[i]);
+    }
+}
+
+// The spotlight as a camera: placed at the lamp, looking along its axis, with a
+// field of view a bit wider than the light cone so everything it lights is in the image.
+static glm::mat4 spotMatrix(const SpotPlacement& p, const SpotlightSettings& s)
+{
+    const glm::vec3 up = (std::abs(p.direction.y) > 0.99f) ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+    const glm::mat4 view = glm::lookAt(p.position, p.position + p.direction, up);
+    const float fov = std::min(2.0f * std::max(s.outerAngle, s.innerAngle) + 10.0f, 170.0f);
+    const glm::mat4 projection = glm::perspective(glm::radians(fov), 1.0f, 0.1f, 15.0f);
+    return projection * view;
+}
+
+void Renderer::renderShadowMaps(const Scene& scene, int count)
+{
+    // The main pass's viewport is restored at the end
+    GLint viewport[4];
+    glGetIntegerv(GL_VIEWPORT, viewport);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, m_shadowFbo);
+    glViewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+
+    // Push the stored depths slightly away from the lamp, so a surface doesn't
+    // shadow itself because of rounding ("shadow acne"). Bigger on steep slopes.
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(2.0f, 4.0f);
+    // Some models are open (no bottom) or wound inconsistently: draw both sides
+    glDisable(GL_CULL_FACE);
+
+    m_shadowShader.use();
+    for (int i = 0; i < count; ++i)
+    {
+        m_spotMatrices[i] = spotMatrix(placeSpot(scene.exhibits[i], scene.spots), scene.spots);
+
+        glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, m_shadowMaps, 0, i);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        m_shadowShader.setMat4("lightMatrix", m_spotMatrices[i]);
+        drawShadowCasters(scene);
+    }
+
+    glEnable(GL_CULL_FACE);
+    glDisable(GL_POLYGON_OFFSET_FILL);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+}
+
+// Everything that can block light. Not the lamp boxes (the light starts inside them)
+// and not the ceiling (above every lamp, so it can't block anything).
+void Renderer::drawShadowCasters(const Scene& scene)
+{
+    for (const SceneObject& obj : scene.room)
+    {
+        const float bottom = obj.transform.position.y - 0.5f * obj.transform.scale.y;
+        if (bottom >= scene.spots.height - 0.01f)
+            continue;
+        m_shadowShader.setMat4("model", obj.transform.matrix());
+        m_cube->draw();
+    }
+    for (const SceneObject& obj : scene.pedestals)
+    {
+        m_shadowShader.setMat4("model", obj.transform.matrix());
+        m_cube->draw();
+    }
+    for (const Exhibit& e : scene.exhibits)
+    {
+        m_shadowShader.setMat4("model", e.transform.matrix());
+        (e.mesh ? *e.mesh : *m_cube).draw();
     }
 }
 
