@@ -133,9 +133,34 @@ glm::vec3 pushOut(glm::vec3 position, float radius, const std::vector<AABB>& box
     //        Fly up with E above a pedestal: you can pass over it.
     //        Walk into the sculpture in the middle (it has no pedestal): you stop too.
     // ---------------------------------------------------------------------
+    for (const AABB& box : boxes)
+    {
+        float minX = box.min.x - radius;
+        float maxX = box.max.x + radius;
+        float minZ = box.min.z - radius;
+        float maxZ = box.max.z + radius;
 
-    (void)radius;   // remove these two lines when you use them
-    (void)boxes;
+        if (position.y > box.max.y)
+            continue;
+
+        if (position.x <= minX || position.x >= maxX ||
+            position.z <= minZ || position.z >= maxZ)
+            continue;
+
+        float left = position.x - minX;
+        float right = maxX - position.x;
+        float back = position.z - minZ;
+        float front = maxZ - position.z;
+
+        if (left <= right && left <= back && left <= front)
+            position.x = minX;
+        else if (right <= back && right <= front)
+            position.x = maxX;
+        else if (back <= front)
+            position.z = minZ;
+        else
+            position.z = maxZ;
+    }
     return position;
 }
 
