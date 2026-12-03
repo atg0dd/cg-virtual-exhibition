@@ -104,9 +104,39 @@ bool hitBox(const Ray& ray, const AABB& box, float& distance)
     // Check: done together with C-5 below.
     // ---------------------------------------------------------------------
 
-    (void)ray; (void)box;   // remove when you use them
-    distance = 0.0f;
-    return false;
+    float tEnter = -1e30f;
+    float tLeave = 1e30f;
+
+    for (int a = 0; a < 3; ++a)
+    {
+        if (ray.direction[a] == 0.0f)
+        {
+            if (ray.origin[a] < box.min[a] ||
+                ray.origin[a] > box.max[a])
+                return false;
+
+            continue;
+        }
+
+        float t1 = (box.min[a] - ray.origin[a]) /
+            ray.direction[a];
+
+        float t2 = (box.max[a] - ray.origin[a]) /
+            ray.direction[a];
+
+        tEnter = glm::max(tEnter, glm::min(t1, t2));
+        tLeave = glm::min(tLeave, glm::max(t1, t2));
+
+        if (tEnter > tLeave)
+            return false;
+    }
+
+    if (tLeave < 0.0f)
+        return false;
+
+    distance = (tEnter >= 0.0f) ? tEnter : tLeave;
+
+    return true;
 }
 
 int closestHit(const Ray& ray, const std::vector<AABB>& boxes)
