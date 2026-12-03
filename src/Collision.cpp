@@ -140,7 +140,7 @@ glm::vec3 pushOut(glm::vec3 position, float radius, const std::vector<AABB>& box
         float minZ = box.min.z - radius;
         float maxZ = box.max.z + radius;
 
-        if (position.y > box.max.y)
+        if (position.y - 1.5f > box.max.y)
             continue;
 
         if (position.x <= minX || position.x >= maxX ||
