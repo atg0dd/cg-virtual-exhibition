@@ -160,8 +160,21 @@ int closestHit(const Ray& ray, const std::vector<AABB>& boxes)
     //        the same line: the FRONT one is chosen.
     // ---------------------------------------------------------------------
 
-    (void)ray; (void)boxes;   // remove when you use them
-    return -1;
+    int best = -1;
+    float bestDistance = 1e30f;
+
+    for (int i = 0; i < static_cast<int>(boxes.size()); ++i)
+    {
+        float d;
+
+        if (hitBox(ray, boxes[i], d) && d < bestDistance)
+        {
+            best = i;
+            bestDistance = d;
+        }
+    }
+
+    return best;
 }
 
 } // namespace picking
