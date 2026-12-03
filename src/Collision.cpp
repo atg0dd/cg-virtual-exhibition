@@ -86,7 +86,20 @@ std::vector<AABB> buildExhibitBoxes(const std::vector<Exhibit>& exhibits)
     //        and check the numbers against ExhibitData.cpp. Remove it afterwards.
     // ---------------------------------------------------------------------
 
-    (void)exhibits;   // remove this line when you use 'exhibits'
+    for (const Exhibit& e : exhibits)
+    {
+        float half = glm::max(0.4f, 0.5f * e.transform.scale.x);
+
+        const glm::vec3& p = e.transform.position;
+
+        AABB box;
+        box.min = glm::vec3(p.x - half, 0.0f, p.z - half);
+        box.max = glm::vec3(p.x + half,
+            p.y + e.transform.scale.y,
+            p.z + half);
+
+        boxes.push_back(box);
+    }
     return boxes;
 }
 
