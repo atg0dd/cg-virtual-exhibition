@@ -61,9 +61,19 @@ glm::vec3 rayDirection(double mouseX, double mouseY, int width, int height,
     //        at the start: about (0, 0, -1)). Remove the print afterwards.
     // ---------------------------------------------------------------------
 
-    (void)mouseX; (void)mouseY; (void)width; (void)height;   // remove when you use them
-    (void)projection; (void)view;
-    return glm::vec3(0.0f, 0.0f, -1.0f);
+
+    float x = 2.0f * static_cast<float>(mouseX) / width - 1.0f;
+    float y = 1.0f - 2.0f * static_cast<float>(mouseY) / height;
+
+    glm::vec4 clip(x, y, -1.0f, 1.0f);
+
+    glm::vec4 eye = glm::inverse(projection) * clip;
+    eye = glm::vec4(eye.x, eye.y, -1.0f, 0.0f);
+
+    glm::vec3 world = glm::vec3(glm::inverse(view) * eye);
+
+    return glm::normalize(world);
+
 }
 
 bool hitBox(const Ray& ray, const AABB& box, float& distance)
