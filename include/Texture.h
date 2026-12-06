@@ -9,7 +9,10 @@
 class Texture
 {
 public:
-    explicit Texture(const std::string& path);
+    // srgb = true for COLOR images (photos, paintings): their pixels are stored
+    // gamma-encoded, and the GPU converts them to linear values when sampling.
+    // Keep false for DATA images like normal maps, whose numbers must stay as they are.
+    explicit Texture(const std::string& path, bool srgb = false);
     Texture(unsigned char r, unsigned char g, unsigned char b);   // 1 x 1 pixel of one color
     ~Texture();
 

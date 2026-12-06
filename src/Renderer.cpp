@@ -34,6 +34,13 @@ SpotPlacement placeSpot(const Exhibit& e, const SpotlightSettings& s)
 }
 
 // The floor is the wide box whose top surface is at y = 0
+// sRGB color (what you pick in a color editor) -> linear light value.
+// The exact sRGB curve is close to the power 2.2.
+glm::vec3 toLinear(const glm::vec3& c, bool gamma)
+{
+    return gamma ? glm::pow(glm::max(c, glm::vec3(0.0f)), glm::vec3(2.2f)) : c;
+}
+
 bool isFloor(const SceneObject& obj)
 {
     const float top = obj.transform.position.y + 0.5f * obj.transform.scale.y;
@@ -101,9 +108,11 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     m_shader.setMat4("projection", camera.projectionMatrix(aspect));
     m_shader.setMat4("view", camera.viewMatrix());
     m_shader.setVec3("viewPos", camera.position);
-    m_shader.setVec3("ambientColor", scene.ambient);
+    m_gamma = scene.gammaCorrection;
+    m_shader.setFloat("gammaOn", m_gamma ? 1.0f : 0.0f);
+    m_shader.setVec3("ambientColor", toLinear(scene.ambient, m_gamma));
     m_shader.setVec3("lightPos", scene.light.position);
-    m_shader.setVec3("lightColor", scene.light.color * scene.light.intensity);
+    m_shader.setVec3("lightColor", toLinear(scene.light.color, m_gamma) * scene.light.intensity);
     setSpotlights(scene);
     setFloor(scene.floor);
 
@@ -167,7 +176,7 @@ void Renderer::setSpotlights(const Scene& scene)
     const int count = s.enabled ? std::min(static_cast<int>(scene.exhibits.size()), MAX_SPOTS) : 0;
 
     m_shader.setInt("spotCount", count);
-    m_shader.setVec3("spotColor", s.color * s.intensity);
+    m_shader.setVec3("spotColor", toLinear(s.color, m_gamma) * s.intensity);
     // The shader compares cosines (cheaper than acos per pixel). Bigger angle -> smaller cosine.
     m_shader.setFloat("spotCosInner", std::cos(glm::radians(s.innerAngle)));
     m_shader.setFloat("spotCosOuter", std::cos(glm::radians(std::max(s.outerAngle, s.innerAngle + 0.5f))));
@@ -276,7 +285,7 @@ void Renderer::drawObject(const Mesh& mesh, const Transform& transform, const Ma
     m_shader.setFloat("useAlbedoMap", textured ? 1.0f : 0.0f);
 
     m_shader.setMat4("model", transform.matrix());
-    m_shader.setVec3("objectColor", material.color);
+    m_shader.setVec3("objectColor", toLinear(material.color, m_gamma));
     m_shader.setFloat("shininess", material.shininess);
     m_shader.setFloat("highlight", highlight ? 1.0f : 0.0f);
     m_shader.setFloat("emissive", emissive ? 1.0f : 0.0f);

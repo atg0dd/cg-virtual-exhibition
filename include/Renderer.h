@@ -43,6 +43,7 @@ private:
     std::unique_ptr<Mesh> m_cube;   // used for floor, walls, ceiling, pedestals, lamps
     std::unique_ptr<Mesh> m_quad;   // used for wall panels (timeline, signs)
     std::unique_ptr<Texture> m_white; // bound to unused sampler units, so none is ever empty
+    bool m_gamma = true;        // this frame's Scene::gammaCorrection
     bool m_floorTextured = false;
     bool m_floorNormalMapped = false;
 };

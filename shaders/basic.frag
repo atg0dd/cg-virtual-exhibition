@@ -29,6 +29,10 @@ uniform float normalStrength;  // scales the bumps: 0 = flat
 uniform sampler2D albedoMap;
 uniform float useAlbedoMap;    // 1.0 = color comes from albedoMap
 
+// Gamma correction. Colors arrive LINEAR (converted on the CPU, and sRGB textures are
+// decoded by the GPU), lighting adds linear light, and the result is encoded at the end.
+uniform float gammaOn;
+
 uniform vec3 viewPos;
 uniform vec3 ambientColor; // light that reaches everything, so shadows aren't pure black
 
@@ -63,6 +67,14 @@ vec3 hsv2rgb(float h, float s, float v)
     vec3 rgb = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
     return v * mix(vec3(1.0), rgb, s);
 }
+
+// Linear -> what the monitor expects (sRGB, approximated by the power 1/2.2), and back
+vec3 encode(vec3 c) { return (gammaOn > 0.5) ? pow(c, vec3(1.0 / 2.2)) : c; }
+vec3 decode(vec3 c) { return (gammaOn > 0.5) ? pow(c, vec3(2.2)) : c; }
+
+// A color texture is always decoded to linear by the GPU (sRGB format).
+// With gamma correction off, undo that so it looks as stored.
+vec3 colorTexture(vec3 linearRGB) { return (gammaOn > 0.5) ? linearRGB : pow(linearRGB, vec3(1.0 / 2.2)); }
 
 // How much of spotlight i reaches this point: 1 = fully lit, 0 = fully in shadow.
 // 'worldPos' is already pushed a little off the surface (see normalOffset).
@@ -101,7 +113,7 @@ void main()
 {
     if (emissive > 0.5)
     {
-        FragColor = vec4(objectColor, 1.0);
+        FragColor = vec4(encode(objectColor), 1.0);
         return;
     }
 
@@ -116,9 +128,9 @@ void main()
     // in the model's own space so the colors stay stuck to it when it turns.
     vec3 albedo = objectColor;
     if (useAlbedoMap > 0.5)
-        albedo = texture(albedoMap, vUV).rgb;
+        albedo = colorTexture(texture(albedoMap, vUV).rgb);
     if (rainbow > 0.5)
-        albedo = hsv2rgb(fract(0.85 * vLocalPos.y + 0.6 * (vLocalPos.x - vLocalPos.z)), 0.7, 1.0);
+        albedo = decode(hsv2rgb(fract(0.85 * vLocalPos.y + 0.6 * (vLocalPos.x - vLocalPos.z)), 0.7, 1.0));
 
     if (floorTexture > 0.5 || floorNormal > 0.5)
     {
@@ -128,7 +140,7 @@ void main()
         vec2 uv = vec2(vWorldPos.x, -vWorldPos.z) / floorTile;
 
         if (floorTexture > 0.5)
-            albedo = texture(floorColorMap, uv).rgb;
+            albedo = colorTexture(texture(floorColorMap, uv).rgb);
 
         if (floorNormal > 0.5)
         {
@@ -171,7 +183,7 @@ void main()
     }
 
     // Selected exhibit gets a soft warm glow so you can see what you are editing
-    color += highlight * vec3(0.20, 0.16, 0.05);
+    color += highlight * decode(vec3(0.20, 0.16, 0.05));
 
-    FragColor = vec4(color, 1.0);
+    FragColor = vec4(encode(color), 1.0);
 }
