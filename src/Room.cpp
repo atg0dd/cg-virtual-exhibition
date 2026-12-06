@@ -114,7 +114,26 @@ ceiling.transform.scale = glm::vec3(WIDTH, WALL_THICKNESS, DEPTH);
 ceiling.material.color = glm::vec3(0.22f, 0.17f, 0.13f);
 ceiling.material.shininess = 8.0f;
 parts.push_back(ceiling);
+// E-3: White baseboards
+SceneObject backBaseboard;
+backBaseboard.transform.position = glm::vec3(0.0f, 0.06f, -5.885f);
+backBaseboard.transform.scale = glm::vec3(WIDTH - 0.4f, 0.12f, 0.03f);
+backBaseboard.material.color = glm::vec3(0.96f, 0.95f, 0.93f);
+backBaseboard.material.shininess = 16.0f;
+parts.push_back(backBaseboard);
 
+SceneObject frontBaseboard = backBaseboard;
+frontBaseboard.transform.position.z = 5.885f;
+parts.push_back(frontBaseboard);
+
+SceneObject leftBaseboard = backBaseboard;
+leftBaseboard.transform.position = glm::vec3(-7.885f, 0.06f, 0.0f);
+leftBaseboard.transform.scale = glm::vec3(0.03f, 0.12f, DEPTH - 0.4f);
+parts.push_back(leftBaseboard);
+
+SceneObject rightBaseboard = leftBaseboard;
+rightBaseboard.transform.position.x = 7.885f;
+parts.push_back(rightBaseboard);
     return parts;
 }
 
