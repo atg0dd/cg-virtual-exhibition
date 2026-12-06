@@ -45,6 +45,7 @@ std::vector<Exhibit> createExhibits()
 
     teapot.material.color     = glm::vec3(0.90f, 0.90f, 0.92f); // glossy white porcelain
     teapot.material.shininess = 96.0f;
+    teapot.material.reflectivity = 0.08f;                   // glazed porcelain
 
     teapot.info.title   = "Utah Teapot";
     teapot.info.year    = 1975;
@@ -98,6 +99,7 @@ std::vector<Exhibit> createExhibits()
     dragon.material.color = glm::vec3(0.85f, 0.62f, 0.28f);  // polished gold
     dragon.material.shininess = 48.0f;
     dragon.material.metallic = 1.0f;
+    dragon.material.reflectivity = 0.65f;                   // polished metal mirrors the room
     dragon.textureFile = "gold_color.jpg";                   // cast gold with small flecks
     dragon.material.triplanar = true;
     dragon.material.textureScale = 1.2f;
