@@ -18,6 +18,12 @@ uniform float highlight;   // 1.0 for the exhibit selected in the GUI, else 0.0
 uniform float emissive;    // 1.0 = glows by itself (lamp fixtures), lighting is skipped
 uniform float rainbow;     // 1.0 = color comes from the surface position instead of objectColor
 uniform float metallic;    // 0 = white highlight (plastic), 1 = colored highlight, weak diffuse (metal)
+uniform float reflectivity; // 0 = no mirror image; how much of the room it reflects head-on
+
+// Reflections: the room captured into a cube map from its middle (environment mapping)
+uniform samplerCube envMap;
+uniform float reflectionsOn;
+uniform float envMaxLod;   // the smallest (blurriest) mipmap level
 
 // Floor textures (only used when floorTexture / floorNormal are 1.0)
 uniform sampler2D floorColorMap;
@@ -34,13 +40,13 @@ uniform float triplanar;       // 1.0 = project albedoMap from 3 sides instead o
 uniform float textureScale;    // triplanar: copies of the image per model unit
 
 // Gamma correction. Colors arrive LINEAR (converted on the CPU, and sRGB textures are
-// decoded by the GPU), lighting adds linear light, and the result is encoded at the end.
+// decoded by the GPU) and lighting adds linear light. The output is LINEAR HDR (may be
+// above 1.0); exposure, tone mapping and the gamma encode happen in composite.frag.
 uniform float gammaOn;
-uniform float toneMapOn;   // 1.0 = ACES tone mapping
-uniform float exposure;    // multiplies the light before tone mapping
 
 uniform vec3 viewPos;
-uniform vec3 ambientColor; // light that reaches everything, so shadows aren't pure black
+uniform vec3 ambientColor;  // light from above that reaches everything, so shadows aren't pure black
+uniform vec3 ambientGround; // light bounced up from the floor (hemisphere ambient)
 
 // Room light: a point light that shines in every direction
 uniform vec3 lightPos;
@@ -74,16 +80,8 @@ vec3 hsv2rgb(float h, float s, float v)
     return v * mix(vec3(1.0), rgb, s);
 }
 
-// Linear -> what the monitor expects (sRGB, approximated by the power 1/2.2), and back
-vec3 encode(vec3 c) { return (gammaOn > 0.5) ? pow(c, vec3(1.0 / 2.2)) : c; }
+// sRGB color -> linear light (approximated by the power 2.2)
 vec3 decode(vec3 c) { return (gammaOn > 0.5) ? pow(c, vec3(2.2)) : c; }
-
-// ACES filmic curve (Krzysztof Narkowicz's fit): about linear in the darks, rolls off
-// smoothly toward 1.0 in the highlights, so bright spots don't clip to flat white.
-vec3 acesFilm(vec3 x)
-{
-    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
-}
 
 // A color texture is always decoded to linear by the GPU (sRGB format).
 // With gamma correction off, undo that so it looks as stored.
@@ -143,7 +141,7 @@ void main()
 {
     if (emissive > 0.5)
     {
-        FragColor = vec4(encode(objectColor), 1.0);
+        FragColor = vec4(objectColor * 4.0, 1.0);   // brighter than white: lamp lenses glow (bloom)
         return;
     }
 
@@ -191,7 +189,9 @@ void main()
         }
     }
 
-    vec3 color = ambientColor * albedo;
+    // Hemisphere ambient: facing up (N.y = 1) gets the light from above, facing down the floor bounce
+    vec3 ambient = mix(ambientGround, ambientColor, 0.5 + 0.5 * N.y);
+    vec3 color = ambient * albedo;
 
     // Room light
     vec3 toLight = lightPos - vWorldPos;
@@ -217,12 +217,21 @@ void main()
         }
     }
 
+    // Environment reflection: look up the room in the mirrored view direction. Fresnel:
+    // every surface becomes more mirror-like at grazing angles (Schlick's approximation).
+    // Low shininess reads a smaller, blurrier mipmap = a rough, soft reflection.
+    if (reflectionsOn > 0.5 && reflectivity > 0.0)
+    {
+        vec3 R = reflect(-V, N);
+        float roughness = 1.0 - clamp(log2(shininess) / 8.0, 0.0, 1.0);   // shininess 256 -> 0
+        vec3 env = textureLod(envMap, R, roughness * envMaxLod).rgb;
+        float fresnel = reflectivity + (1.0 - reflectivity) * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+        vec3 tint = mix(vec3(1.0), albedo, metallic);   // metals color their reflection
+        color += env * tint * fresnel;
+    }
+
     // Selected exhibit gets a soft warm glow so you can see what you are editing
     color += highlight * decode(vec3(0.20, 0.16, 0.05));
 
-    color *= exposure;
-    if (toneMapOn > 0.5)
-        color = acesFilm(color);
-
-    FragColor = vec4(encode(color), 1.0);
+    FragColor = vec4(color, 1.0);   // linear HDR, see composite.frag
 }

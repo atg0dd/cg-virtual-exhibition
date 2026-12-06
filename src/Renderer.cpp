@@ -87,16 +87,54 @@ Renderer::Renderer()
 
     for (glm::mat4& m : m_spotMatrices)
         m = glm::mat4(1.0f);
+
+    // Reflection cube map: 6 square HDR faces + mipmaps, rendered into through one framebuffer
+    glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);   // blend across face edges when filtering
+    glGenTextures(1, &m_envCube);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_envCube);
+    for (int face = 0; face < 6; ++face)
+        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_RGBA16F, ENV_SIZE, ENV_SIZE, 0, GL_RGBA, GL_FLOAT, nullptr);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    for (GLenum wrap : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R})
+        glTexParameteri(GL_TEXTURE_CUBE_MAP, wrap, GL_CLAMP_TO_EDGE);
+    glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
+    for (int s = ENV_SIZE; s > 1; s /= 2)
+        ++m_envLevels;
+
+    glGenRenderbuffers(1, &m_envDepth);
+    glBindRenderbuffer(GL_RENDERBUFFER, m_envDepth);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, ENV_SIZE, ENV_SIZE);
+    glGenFramebuffers(1, &m_envFbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, m_envFbo);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_envDepth);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X, m_envCube, 0);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        std::fprintf(stderr, "Reflection framebuffer is incomplete\n");
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    const unsigned char black[3] = {0, 0, 0};
+    glGenTextures(1, &m_blackCube);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_blackCube);
+    for (int face = 0; face < 6; ++face)
+        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_RGB8, 1, 1, 0, GL_RGB, GL_UNSIGNED_BYTE, black);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
 
 Renderer::~Renderer()
 {
     glDeleteFramebuffers(1, &m_shadowFbo);
     glDeleteTextures(1, &m_shadowMaps);
+    glDeleteFramebuffers(1, &m_envFbo);
+    glDeleteRenderbuffers(1, &m_envDepth);
+    glDeleteTextures(1, &m_envCube);
+    glDeleteTextures(1, &m_blackCube);
 }
 
-void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int selectedExhibit)
+bool Renderer::draw(const Scene& scene, const Camera& camera, int width, int height, int selectedExhibit)
 {
+    const float aspect = static_cast<float>(width) / static_cast<float>(height);
     const int spotCount = scene.spots.enabled ? std::min(static_cast<int>(scene.exhibits.size()), MAX_SPOTS) : 0;
     const bool shadows = scene.spots.shadows && spotCount > 0;
 
@@ -104,18 +142,78 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     if (shadows)
         renderShadowMaps(scene, spotCount);
 
-    // Pass 2: the normal camera view, which reads those depth images
-    m_shader.use();
+    // Lights, floor, shadow maps: the same for every view drawn this frame
+    setFrameUniforms(scene, shadows);
 
-    // Same for every object this frame
-    m_shader.setMat4("projection", camera.projectionMatrix(aspect));
-    m_shader.setMat4("view", camera.viewMatrix());
-    m_shader.setVec3("viewPos", camera.position);
+    // Reflections: (re)capture the room into the cube map when asked
+    const bool recapture = scene.reflections && scene.reflectionsDirty;
+    if (recapture)
+        captureEnvironment(scene);
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_envCube);
+    m_shader.use();
+    m_shader.setInt("envMap", 4);
+    m_shader.setFloat("reflectionsOn", scene.reflections ? 1.0f : 0.0f);
+    m_shader.setFloat("envMaxLod", static_cast<float>(m_envLevels - 1));
+
+    // Pass 2: the camera view, which reads those depth images, into the HDR target
+    m_post.begin(width, height);
+    setView(camera.viewMatrix(), camera.projectionMatrix(aspect), camera.position);
+    drawSceneObjects(scene, selectedExhibit);
+
+    // Pass 3: HDR image -> screen (exposure, bloom, tone mapping, vignette, gamma)
+    m_post.end(scene);
+    return recapture;
+}
+
+// Draws the room 6 times from one point in its middle, looking along +x, -x, +y, -y, +z, -z
+// with a 90 degree field of view: together the 6 square images cover every direction.
+// (The 'up' vectors follow the cube map convention, which stores faces upside down.)
+void Renderer::captureEnvironment(const Scene& scene)
+{
+    const glm::vec3 probe(0.0f, 1.6f, 0.0f);
+    const glm::vec3 dirs[6] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    const glm::vec3 ups[6]  = {{0, -1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}, {0, -1, 0}};
+    const glm::mat4 projection = glm::perspective(glm::radians(90.0f), 1.0f, 0.05f, 30.0f);
+
+    GLint viewport[4];
+    glGetIntegerv(GL_VIEWPORT, viewport);
+
+    // The shader must not read the cube map it is writing into: reflections off, black map bound
+    m_shader.use();
+    m_shader.setFloat("reflectionsOn", 0.0f);
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_blackCube);
+    m_shader.setInt("envMap", 4);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, m_envFbo);
+    glViewport(0, 0, ENV_SIZE, ENV_SIZE);
+    glDisable(GL_CULL_FACE);   // the cube map convention mirrors each image, which flips triangle winding
+    for (int face = 0; face < 6; ++face)
+    {
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, m_envCube, 0);
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        setView(glm::lookAt(probe, probe + dirs[face], ups[face]), projection, probe);
+        drawSceneObjects(scene, -1);
+    }
+    glEnable(GL_CULL_FACE);
+
+    // Smaller, blurrier copies: rough surfaces read these for a soft reflection
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_envCube);
+    glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+}
+
+void Renderer::setFrameUniforms(const Scene& scene, bool shadows)
+{
+    m_shader.use();
     m_gamma = scene.gammaCorrection;
     m_shader.setFloat("gammaOn", m_gamma ? 1.0f : 0.0f);
-    m_shader.setFloat("toneMapOn", scene.toneMapping ? 1.0f : 0.0f);
-    m_shader.setFloat("exposure", scene.exposure);
     m_shader.setVec3("ambientColor", toLinear(scene.ambient, m_gamma));
+    m_shader.setVec3("ambientGround", toLinear(scene.ambientGround, m_gamma));
     m_shader.setVec3("lightPos", scene.light.position);
     m_shader.setVec3("lightColor", toLinear(scene.light.color, m_gamma) * scene.light.intensity);
     setSpotlights(scene);
@@ -127,7 +225,19 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     m_shader.setFloat("shadowsOn", shadows ? 1.0f : 0.0f);
     m_shader.setFloat("softShadows", scene.spots.softShadows ? 1.0f : 0.0f);
     m_shader.setFloat("normalOffset", scene.spots.normalOffset);
+}
 
+void Renderer::setView(const glm::mat4& view, const glm::mat4& projection, glm::vec3 eye)
+{
+    m_shader.use();
+    m_shader.setMat4("projection", projection);
+    m_shader.setMat4("view", view);
+    m_shader.setVec3("viewPos", eye);
+}
+
+// Room, pedestals, exhibits, wall panels and lamps, with the current view and frame uniforms
+void Renderer::drawSceneObjects(const Scene& scene, int selectedExhibit)
+{
     for (const SceneObject& obj : scene.room)
     {
         const bool floor = isFloor(obj);
@@ -335,6 +445,7 @@ void Renderer::drawObject(const Mesh& mesh, const glm::mat4& model, const Materi
     m_shader.setFloat("emissive", emissive ? 1.0f : 0.0f);
     m_shader.setFloat("rainbow", material.rainbow ? 1.0f : 0.0f);
     m_shader.setFloat("metallic", material.metallic);
+    m_shader.setFloat("reflectivity", material.reflectivity);
     m_shader.setFloat("triplanar", material.triplanar ? 1.0f : 0.0f);
     m_shader.setFloat("textureScale", material.textureScale);
     mesh.draw();
