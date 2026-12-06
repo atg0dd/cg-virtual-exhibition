@@ -340,8 +340,7 @@ void App::run()
 
         if (fbHeight > 0)   // height is 0 while minimized
         {
-            const float aspect = static_cast<float>(fbWidth) / static_cast<float>(fbHeight);
-            m_renderer->draw(m_scene, m_camera, aspect, m_selected);
+            m_renderer->draw(m_scene, m_camera, fbWidth, fbHeight, m_selected);
         }
 
         gui::beginFrame();

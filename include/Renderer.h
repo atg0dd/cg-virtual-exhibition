@@ -6,6 +6,7 @@
 
 #include "Camera.h"
 #include "Mesh.h"
+#include "PostProcess.h"
 #include "Scene.h"
 #include "Shader.h"
 
@@ -23,7 +24,8 @@ public:
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
 
-    void draw(const Scene& scene, const Camera& camera, float aspect, int selectedExhibit);
+    // width, height = the window's framebuffer size in pixels
+    void draw(const Scene& scene, const Camera& camera, int width, int height, int selectedExhibit);
 
 private:
     void setSpotlights(const Scene& scene);
@@ -38,6 +40,7 @@ private:
 
     Shader m_shader;
     Shader m_shadowShader;      // depth only, for the shadow maps
+    PostProcess m_post;         // HDR + MSAA target and the final screen pass
 
     // One depth image per spotlight, stored as the layers of one array texture
     GLuint m_shadowMaps = 0;    // GL_TEXTURE_2D_ARRAY, MAX_SPOTS layers

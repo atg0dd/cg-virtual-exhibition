@@ -95,8 +95,9 @@ Renderer::~Renderer()
     glDeleteTextures(1, &m_shadowMaps);
 }
 
-void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int selectedExhibit)
+void Renderer::draw(const Scene& scene, const Camera& camera, int width, int height, int selectedExhibit)
 {
+    const float aspect = static_cast<float>(width) / static_cast<float>(height);
     const int spotCount = scene.spots.enabled ? std::min(static_cast<int>(scene.exhibits.size()), MAX_SPOTS) : 0;
     const bool shadows = scene.spots.shadows && spotCount > 0;
 
@@ -104,7 +105,8 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     if (shadows)
         renderShadowMaps(scene, spotCount);
 
-    // Pass 2: the normal camera view, which reads those depth images
+    // Pass 2: the normal camera view, which reads those depth images, into the HDR target
+    m_post.begin(width, height);
     m_shader.use();
 
     // Same for every object this frame
@@ -113,8 +115,6 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     m_shader.setVec3("viewPos", camera.position);
     m_gamma = scene.gammaCorrection;
     m_shader.setFloat("gammaOn", m_gamma ? 1.0f : 0.0f);
-    m_shader.setFloat("toneMapOn", scene.toneMapping ? 1.0f : 0.0f);
-    m_shader.setFloat("exposure", scene.exposure);
     m_shader.setVec3("ambientColor", toLinear(scene.ambient, m_gamma));
     m_shader.setVec3("ambientGround", toLinear(scene.ambientGround, m_gamma));
     m_shader.setVec3("lightPos", scene.light.position);
@@ -167,6 +167,9 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
         const SpotPlacement p = placeSpot(scene.exhibits[i], scene.spots);
         drawLamp(p.position, p.direction, scene.spots);
     }
+
+    // Pass 3: HDR image -> screen (exposure, tone mapping, gamma)
+    m_post.end(scene);
 }
 
 void Renderer::setSpotlights(const Scene& scene)
