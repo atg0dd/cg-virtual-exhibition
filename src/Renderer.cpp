@@ -105,14 +105,21 @@ void Renderer::draw(const Scene& scene, const Camera& camera, int width, int hei
     if (shadows)
         renderShadowMaps(scene, spotCount);
 
-    // Pass 2: the normal camera view, which reads those depth images, into the HDR target
-    m_post.begin(width, height);
-    m_shader.use();
+    // Lights, floor, shadow maps: the same for every view drawn this frame
+    setFrameUniforms(scene, shadows);
 
-    // Same for every object this frame
-    m_shader.setMat4("projection", camera.projectionMatrix(aspect));
-    m_shader.setMat4("view", camera.viewMatrix());
-    m_shader.setVec3("viewPos", camera.position);
+    // Pass 2: the camera view, which reads those depth images, into the HDR target
+    m_post.begin(width, height);
+    setView(camera.viewMatrix(), camera.projectionMatrix(aspect), camera.position);
+    drawSceneObjects(scene, selectedExhibit);
+
+    // Pass 3: HDR image -> screen (exposure, bloom, tone mapping, vignette, gamma)
+    m_post.end(scene);
+}
+
+void Renderer::setFrameUniforms(const Scene& scene, bool shadows)
+{
+    m_shader.use();
     m_gamma = scene.gammaCorrection;
     m_shader.setFloat("gammaOn", m_gamma ? 1.0f : 0.0f);
     m_shader.setVec3("ambientColor", toLinear(scene.ambient, m_gamma));
@@ -128,7 +135,19 @@ void Renderer::draw(const Scene& scene, const Camera& camera, int width, int hei
     m_shader.setFloat("shadowsOn", shadows ? 1.0f : 0.0f);
     m_shader.setFloat("softShadows", scene.spots.softShadows ? 1.0f : 0.0f);
     m_shader.setFloat("normalOffset", scene.spots.normalOffset);
+}
 
+void Renderer::setView(const glm::mat4& view, const glm::mat4& projection, glm::vec3 eye)
+{
+    m_shader.use();
+    m_shader.setMat4("projection", projection);
+    m_shader.setMat4("view", view);
+    m_shader.setVec3("viewPos", eye);
+}
+
+// Room, pedestals, exhibits, wall panels and lamps, with the current view and frame uniforms
+void Renderer::drawSceneObjects(const Scene& scene, int selectedExhibit)
+{
     for (const SceneObject& obj : scene.room)
     {
         const bool floor = isFloor(obj);
@@ -167,9 +186,6 @@ void Renderer::draw(const Scene& scene, const Camera& camera, int width, int hei
         const SpotPlacement p = placeSpot(scene.exhibits[i], scene.spots);
         drawLamp(p.position, p.direction, scene.spots);
     }
-
-    // Pass 3: HDR image -> screen (exposure, tone mapping, gamma)
-    m_post.end(scene);
 }
 
 void Renderer::setSpotlights(const Scene& scene)

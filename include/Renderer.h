@@ -28,6 +28,9 @@ public:
     void draw(const Scene& scene, const Camera& camera, int width, int height, int selectedExhibit);
 
 private:
+    void setFrameUniforms(const Scene& scene, bool shadows);
+    void setView(const glm::mat4& view, const glm::mat4& projection, glm::vec3 eye);
+    void drawSceneObjects(const Scene& scene, int selectedExhibit);
     void setSpotlights(const Scene& scene);
     void renderShadowMaps(const Scene& scene, int count);
     void drawShadowCasters(const Scene& scene);
