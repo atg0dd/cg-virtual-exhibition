@@ -5,8 +5,8 @@ Interactive 3D Virtual Exhibition - Computer Graphics final project (Hanyang Uni
 ## Team
 | Member | Role | Work |
 |---|---|---|
-| Bayasgalan Erdenebat | Team lead, rendering engine | Architecture and build setup, shaders and Phong lighting, spotlights, first-person camera, OBJ loader, renderer, ImGui control panel, procedural twisted sculpture, normal-mapped wood floor, 3D model assets |
-| Baterdene | Exhibition hall | Walls, ceiling and pedestals (`src/Room.cpp`) |
+| Bayasgalan Erdenebat | Team lead, rendering engine | Architecture and build setup, shaders and Phong lighting, spotlights, shadow mapping (PCF), gamma correction, first-person camera, OBJ loader, renderer, ImGui control panel, procedural twisted sculpture, normal-mapped wood floor, 3D model assets |
+| Baterdene | Exhibition hall & interaction | Walls, ceiling and pedestals (`src/Room.cpp`), AABB collision with the exhibits (`src/Collision.cpp`), mouse ray picking (`src/Picking.cpp`) |
 | Enkhjin | Exhibit content & UI | Exhibit data and history texts, exhibit info card, help window (`src/ExhibitData.cpp`, `src/GuiPanels.cpp`) |
 
 ## Tech stack
