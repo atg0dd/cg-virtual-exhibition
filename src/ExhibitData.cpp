@@ -68,7 +68,11 @@ std::vector<Exhibit> createExhibits()
     bunny.transform.scale = glm::vec3(1.0f);
 
     bunny.material.color = glm::vec3(0.92f, 0.91f, 0.88f);   // white plaster
-    bunny.material.shininess = 24.0f;
+    bunny.material.shininess = 48.0f;
+    bunny.textureFile = "marble_color.jpg";                  // white marble statue
+    bunny.material.triplanar = true;
+    bunny.material.textureScale = 1.0f;
+    bunny.material.color = glm::vec3(1.0f);                  // the texture gives the color
 
     bunny.info.title = "Stanford Bunny";
     bunny.info.year = 1994;
@@ -94,6 +98,10 @@ std::vector<Exhibit> createExhibits()
     dragon.material.color = glm::vec3(0.85f, 0.62f, 0.28f);  // polished gold
     dragon.material.shininess = 48.0f;
     dragon.material.metallic = 1.0f;
+    dragon.textureFile = "gold_color.jpg";                   // cast gold with small flecks
+    dragon.material.triplanar = true;
+    dragon.material.textureScale = 1.2f;
+    dragon.material.color = glm::vec3(1.0f, 0.85f, 0.65f);   // warms the pale gold texture
 
     dragon.info.title = "Stanford Dragon";
     dragon.info.year = 1996;
@@ -119,6 +127,11 @@ std::vector<Exhibit> createExhibits()
 
     suzanne.material.color = glm::vec3(0.60f, 0.60f, 0.62f); // matte grey clay
     suzanne.material.shininess = 16.0f;
+    suzanne.textureFile = "marble_grey_color.jpg";           // grey marble bust
+    suzanne.material.triplanar = true;
+    suzanne.material.textureScale = 1.5f;
+    suzanne.material.shininess = 48.0f;
+    suzanne.material.color = glm::vec3(1.0f);
 
     suzanne.info.title = "Blender Suzanne";
     suzanne.info.year = 2002;
