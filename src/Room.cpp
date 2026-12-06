@@ -186,9 +186,13 @@ std::vector<SceneObject> buildPedestals(const std::vector<Exhibit>& exhibits)
             e.transform.position.z
         );
 
-        p.transform.scale = glm::vec3(0.8f, height, 0.8f);
+        p.transform.scale = glm::vec3(
+            e.transform.scale.x + 0.2f,
+            height,
+            e.transform.scale.x + 0.2f
+        );
 
-        p.material.color = glm::vec3(0.82f, 0.82f, 0.80f);
+        p.material.color = glm::vec3(0.92f, 0.92f, 0.90f);
         p.material.shininess = 16.0f;
 
         pedestals.push_back(p);
