@@ -39,6 +39,12 @@ struct Material
     float shininess = 32.0f;    // bigger = smaller, sharper highlight (8 = matte, 128 = polished)
     bool rainbow = false;       // color computed in the shader from the surface position (ignores 'color')
     float metallic = 0.0f;      // 0 = plastic/paint (white highlight), 1 = metal (highlight takes the color, little diffuse)
+
+    // Triplanar mapping, for textured models WITHOUT texture coordinates: the image is
+    // projected along x, y and z and the three are blended by the surface normal.
+    // The texture color is multiplied by 'color' (white = as is).
+    bool triplanar = false;
+    float textureScale = 2.0f;  // copies of the image per unit of the model's own size
 };
 
 // Text shown on the exhibit info card.

@@ -335,5 +335,7 @@ void Renderer::drawObject(const Mesh& mesh, const glm::mat4& model, const Materi
     m_shader.setFloat("emissive", emissive ? 1.0f : 0.0f);
     m_shader.setFloat("rainbow", material.rainbow ? 1.0f : 0.0f);
     m_shader.setFloat("metallic", material.metallic);
+    m_shader.setFloat("triplanar", material.triplanar ? 1.0f : 0.0f);
+    m_shader.setFloat("textureScale", material.textureScale);
     mesh.draw();
 }

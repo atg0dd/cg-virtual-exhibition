@@ -7,6 +7,7 @@ in vec3 vWorldPos;
 in vec3 vNormal;
 in vec2 vUV;
 in vec3 vLocalPos;
+in vec3 vLocalNormal;
 
 out vec4 FragColor;
 
@@ -29,6 +30,8 @@ uniform float normalStrength;  // scales the bumps: 0 = flat
 // Image on an exhibit or wall panel, read with the mesh's own UVs (vUV)
 uniform sampler2D albedoMap;
 uniform float useAlbedoMap;    // 1.0 = color comes from albedoMap
+uniform float triplanar;       // 1.0 = project albedoMap from 3 sides instead of using vUV
+uniform float textureScale;    // triplanar: copies of the image per model unit
 
 // Gamma correction. Colors arrive LINEAR (converted on the CPU, and sRGB textures are
 // decoded by the GPU), lighting adds linear light, and the result is encoded at the end.
@@ -86,6 +89,20 @@ vec3 acesFilm(vec3 x)
 // With gamma correction off, undo that so it looks as stored.
 vec3 colorTexture(vec3 linearRGB) { return (gammaOn > 0.5) ? linearRGB : pow(linearRGB, vec3(1.0 / 2.2)); }
 
+// Triplanar mapping: the model has no UVs, so use its own position as coordinates.
+// Look at it along x (use y,z), along y (use x,z) and along z (use x,y), then blend
+// the three by how much the surface faces each axis. Model space keeps the
+// texture glued to the model when it moves or turns.
+vec3 triplanarSample(sampler2D tex, vec3 p, vec3 n, float scale)
+{
+    vec3 w = pow(abs(normalize(n)), vec3(4.0));   // sharpen the blend: mostly one projection
+    w /= (w.x + w.y + w.z);
+    vec3 x = texture(tex, p.yz * scale).rgb;
+    vec3 y = texture(tex, p.xz * scale).rgb;
+    vec3 z = texture(tex, p.xy * scale).rgb;
+    return x * w.x + y * w.y + z * w.z;
+}
+
 // How much of spotlight i reaches this point: 1 = fully lit, 0 = fully in shadow.
 // 'worldPos' is already pushed a little off the surface (see normalOffset).
 float spotVisibility(int i, vec3 worldPos)
@@ -141,7 +158,12 @@ void main()
     // in the model's own space so the colors stay stuck to it when it turns.
     vec3 albedo = objectColor;
     if (useAlbedoMap > 0.5)
-        albedo = colorTexture(texture(albedoMap, vUV).rgb);
+    {
+        if (triplanar > 0.5)
+            albedo = colorTexture(triplanarSample(albedoMap, vLocalPos, vLocalNormal, textureScale)) * objectColor;
+        else
+            albedo = colorTexture(texture(albedoMap, vUV).rgb);
+    }
     if (rainbow > 0.5)
         albedo = decode(hsv2rgb(fract(0.85 * vLocalPos.y + 0.6 * (vLocalPos.x - vLocalPos.z)), 0.7, 1.0));
 
