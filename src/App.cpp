@@ -340,7 +340,8 @@ void App::run()
 
         if (fbHeight > 0)   // height is 0 while minimized
         {
-            m_renderer->draw(m_scene, m_camera, fbWidth, fbHeight, m_selected);
+            if (m_renderer->draw(m_scene, m_camera, fbWidth, fbHeight, m_selected))
+                m_scene.reflectionsDirty = false;   // the reflections were just captured
         }
 
         gui::beginFrame();

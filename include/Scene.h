@@ -39,6 +39,7 @@ struct Material
     float shininess = 32.0f;    // bigger = smaller, sharper highlight (8 = matte, 128 = polished)
     bool rainbow = false;       // color computed in the shader from the surface position (ignores 'color')
     float metallic = 0.0f;      // 0 = plastic/paint (white highlight), 1 = metal (highlight takes the color, little diffuse)
+    float reflectivity = 0.0f;  // how much of the room it mirrors when facing you (edges reflect more: Fresnel)
 
     // Triplanar mapping, for textured models WITHOUT texture coordinates: the image is
     // projected along x, y and z and the three are blended by the surface normal.
@@ -165,6 +166,11 @@ struct Scene
     float bloomThreshold = 1.0f;
     float bloomStrength = 0.15f;
     float vignette = 0.35f;     // darkening toward the screen corners: 0 = off
+    // Reflections: the room is captured into a cube map from the middle (an "environment
+    // probe") and shiny exhibits mirror it. Capturing is slow, so it happens once and
+    // again only when asked (reflectionsDirty).
+    bool reflections = true;
+    bool reflectionsDirty = true;
     PointLight light;
     SpotlightSettings spots;
     SculptureSettings sculpture;

@@ -18,6 +18,12 @@ uniform float highlight;   // 1.0 for the exhibit selected in the GUI, else 0.0
 uniform float emissive;    // 1.0 = glows by itself (lamp fixtures), lighting is skipped
 uniform float rainbow;     // 1.0 = color comes from the surface position instead of objectColor
 uniform float metallic;    // 0 = white highlight (plastic), 1 = colored highlight, weak diffuse (metal)
+uniform float reflectivity; // 0 = no mirror image; how much of the room it reflects head-on
+
+// Reflections: the room captured into a cube map from its middle (environment mapping)
+uniform samplerCube envMap;
+uniform float reflectionsOn;
+uniform float envMaxLod;   // the smallest (blurriest) mipmap level
 
 // Floor textures (only used when floorTexture / floorNormal are 1.0)
 uniform sampler2D floorColorMap;
@@ -209,6 +215,19 @@ void main()
             float visible = (shadowsOn > 0.5) ? spotVisibility(i, shadowPos) : 1.0;
             color += phong(N, V, L, spotColor, albedo) * cone * visible * attenuation(d, 0.09, 0.032);
         }
+    }
+
+    // Environment reflection: look up the room in the mirrored view direction. Fresnel:
+    // every surface becomes more mirror-like at grazing angles (Schlick's approximation).
+    // Low shininess reads a smaller, blurrier mipmap = a rough, soft reflection.
+    if (reflectionsOn > 0.5 && reflectivity > 0.0)
+    {
+        vec3 R = reflect(-V, N);
+        float roughness = 1.0 - clamp(log2(shininess) / 8.0, 0.0, 1.0);   // shininess 256 -> 0
+        vec3 env = textureLod(envMap, R, roughness * envMaxLod).rgb;
+        float fresnel = reflectivity + (1.0 - reflectivity) * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+        vec3 tint = mix(vec3(1.0), albedo, metallic);   // metals color their reflection
+        color += env * tint * fresnel;
     }
 
     // Selected exhibit gets a soft warm glow so you can see what you are editing

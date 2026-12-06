@@ -17,6 +17,7 @@ class Renderer
 public:
     static constexpr int MAX_SPOTS = 8;   // must match MAX_SPOTS in basic.frag
     static constexpr int SHADOW_SIZE = 1024;   // pixels per side of each spotlight's depth map
+    static constexpr int ENV_SIZE = 256;       // pixels per side of each reflection cube map face
 
     Renderer();
     ~Renderer();
@@ -25,10 +26,12 @@ public:
     Renderer& operator=(const Renderer&) = delete;
 
     // width, height = the window's framebuffer size in pixels
-    void draw(const Scene& scene, const Camera& camera, int width, int height, int selectedExhibit);
+    // Returns true when it re-captured the reflections this frame (so the caller can clear the request)
+    bool draw(const Scene& scene, const Camera& camera, int width, int height, int selectedExhibit);
 
 private:
     void setFrameUniforms(const Scene& scene, bool shadows);
+    void captureEnvironment(const Scene& scene);
     void setView(const glm::mat4& view, const glm::mat4& projection, glm::vec3 eye);
     void drawSceneObjects(const Scene& scene, int selectedExhibit);
     void setSpotlights(const Scene& scene);
@@ -49,6 +52,12 @@ private:
     GLuint m_shadowMaps = 0;    // GL_TEXTURE_2D_ARRAY, MAX_SPOTS layers
     GLuint m_shadowFbo = 0;     // framebuffer that renders into one layer at a time
     glm::mat4 m_spotMatrices[MAX_SPOTS];   // world -> each spotlight's clip space
+
+    // Environment probe: the room seen from its middle, 6 faces of a cube map
+    GLuint m_envCube = 0;       // GL_TEXTURE_CUBE_MAP, RGBA16F, with mipmaps (blurrier = rougher)
+    GLuint m_envFbo = 0, m_envDepth = 0;
+    GLuint m_blackCube = 0;     // bound while capturing, so the shader never reads the map being written
+    int m_envLevels = 1;        // number of mipmap levels
     std::unique_ptr<Mesh> m_cube;   // used for floor, walls, ceiling, pedestals, lamps
     std::unique_ptr<Mesh> m_quad;   // used for wall panels (timeline, signs)
     std::unique_ptr<Mesh> m_cylinder; // lamp housings: radius 0.5, y from 0 to 1
