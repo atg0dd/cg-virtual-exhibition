@@ -111,7 +111,7 @@ parts.push_back(rightWall);
 SceneObject ceiling;
 ceiling.transform.position = glm::vec3(0.0f, HEIGHT + WALL_THICKNESS * 0.5f, 0.0f);
 ceiling.transform.scale = glm::vec3(WIDTH, WALL_THICKNESS, DEPTH);
-ceiling.material.color = glm::vec3(0.70f, 0.68f, 0.65f);
+ceiling.material.color = glm::vec3(0.22f, 0.17f, 0.13f);
 ceiling.material.shininess = 8.0f;
 parts.push_back(ceiling);
 
