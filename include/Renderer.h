@@ -32,6 +32,9 @@ private:
     void setFloor(const FloorStyle& floor);
     void drawObject(const Mesh& mesh, const Transform& transform, const Material& material,
                     bool highlight, bool emissive = false, const Texture* texture = nullptr);
+    void drawObject(const Mesh& mesh, const glm::mat4& model, const Material& material,
+                    bool highlight, bool emissive = false, const Texture* texture = nullptr);
+    void drawLamp(glm::vec3 position, glm::vec3 direction, const SpotlightSettings& s);
 
     Shader m_shader;
     Shader m_shadowShader;      // depth only, for the shadow maps
@@ -42,6 +45,7 @@ private:
     glm::mat4 m_spotMatrices[MAX_SPOTS];   // world -> each spotlight's clip space
     std::unique_ptr<Mesh> m_cube;   // used for floor, walls, ceiling, pedestals, lamps
     std::unique_ptr<Mesh> m_quad;   // used for wall panels (timeline, signs)
+    std::unique_ptr<Mesh> m_cylinder; // lamp housings: radius 0.5, y from 0 to 1
     std::unique_ptr<Texture> m_white; // bound to unused sampler units, so none is ever empty
     bool m_gamma = true;        // this frame's Scene::gammaCorrection
     bool m_floorTextured = false;

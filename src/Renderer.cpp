@@ -1,4 +1,6 @@
 #include "Renderer.h"
+#include "Procedural.h"
+#include "Room.h"
 #include "Texture.h"
 
 #include <algorithm>
@@ -54,6 +56,7 @@ Renderer::Renderer()
       m_shadowShader(SHADER_DIR "shadow.vert", SHADER_DIR "shadow.frag"),
       m_cube(std::make_unique<Mesh>(Mesh::cubeVertices())),
       m_quad(std::make_unique<Mesh>(Mesh::quadVertices())),
+      m_cylinder(std::make_unique<Mesh>(procedural::twistedPrism(20, 1, 0.0f, 0.0f))),
       m_white(std::make_unique<Texture>(255, 255, 255))
 {
     // Depth texture array: layer i = what spotlight i sees (only depth, no color)
@@ -156,19 +159,12 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
         drawObject(*m_quad, t, matte, false, false, panel.texture);
     }
 
-    // Lamp fixtures: small glowing boxes where the spotlights are
-    if (scene.spots.enabled)
+    // Lamp fixtures: a track-light head where each spotlight is, aimed at its exhibit
+    const int lampCount = std::min(static_cast<int>(scene.exhibits.size()), MAX_SPOTS);
+    for (int i = 0; i < lampCount; ++i)
     {
-        const int count = std::min(static_cast<int>(scene.exhibits.size()), MAX_SPOTS);
-        for (int i = 0; i < count; ++i)
-        {
-            Transform lamp;
-            lamp.position = placeSpot(scene.exhibits[i], scene.spots).position;
-            lamp.scale = glm::vec3(0.18f, 0.10f, 0.18f);
-            Material glow;
-            glow.color = scene.spots.color;
-            drawObject(*m_cube, lamp, glow, false, true);
-        }
+        const SpotPlacement p = placeSpot(scene.exhibits[i], scene.spots);
+        drawLamp(p.position, p.direction, scene.spots);
     }
 }
 
@@ -279,14 +275,60 @@ void Renderer::setFloor(const FloorStyle& floor)
     m_shader.setFloat("normalStrength", floor.normalStrength);
 }
 
+// Model matrix that stands the unit cylinder (y from 0 to 1) along 'axis', with its
+// base at 'base', 'length' long and 'radius' wide. The columns are where the
+// cylinder's own x, y and z axes end up in the world.
+static glm::mat4 alongAxis(glm::vec3 base, glm::vec3 axis, float length, float radius)
+{
+    const glm::vec3 y = glm::normalize(axis);
+    const glm::vec3 helper = (std::abs(y.y) < 0.99f) ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(1.0f, 0.0f, 0.0f);
+    const glm::vec3 x = glm::normalize(glm::cross(helper, y));
+    const glm::vec3 z = glm::cross(x, y);
+    glm::mat4 m(1.0f);
+    m[0] = glm::vec4(x * (2.0f * radius), 0.0f);
+    m[1] = glm::vec4(y * length, 0.0f);
+    m[2] = glm::vec4(z * (2.0f * radius), 0.0f);
+    m[3] = glm::vec4(base, 1.0f);
+    return m;
+}
+
+// Black cylinder housing behind the light point, a glowing lens at its front
+// (only while the spotlights are on), and a thin stem up to the ceiling.
+void Renderer::drawLamp(glm::vec3 position, glm::vec3 direction, const SpotlightSettings& s)
+{
+    const float length = 0.24f;
+    Material housing;
+    housing.color = glm::vec3(0.05f);
+    housing.shininess = 48.0f;
+
+    // Housing: from just behind the lens back along -direction
+    drawObject(*m_cylinder, alongAxis(position + direction * 0.02f, -direction, length, 0.075f), housing, false);
+
+    // Lens: a thin disc slightly in front of the housing
+    Material lens;
+    lens.color = s.enabled ? s.color : glm::vec3(0.15f);
+    drawObject(*m_cylinder, alongAxis(position + direction * 0.03f, -direction, 0.012f, 0.06f), lens, false, s.enabled);
+
+    // Stem: from the back of the housing straight up to the ceiling
+    const glm::vec3 back = position - direction * length;
+    if (back.y < room::HEIGHT)
+        drawObject(*m_cylinder, alongAxis(back, glm::vec3(0.0f, 1.0f, 0.0f), room::HEIGHT - back.y, 0.012f), housing, false);
+}
+
 void Renderer::drawObject(const Mesh& mesh, const Transform& transform, const Material& material,
+                          bool highlight, bool emissive, const Texture* texture)
+{
+    drawObject(mesh, transform.matrix(), material, highlight, emissive, texture);
+}
+
+void Renderer::drawObject(const Mesh& mesh, const glm::mat4& model, const Material& material,
                           bool highlight, bool emissive, const Texture* texture)
 {
     const bool textured = texture && texture->valid();
     (textured ? texture : m_white.get())->bind(2);
     m_shader.setFloat("useAlbedoMap", textured ? 1.0f : 0.0f);
 
-    m_shader.setMat4("model", transform.matrix());
+    m_shader.setMat4("model", model);
     m_shader.setVec3("objectColor", toLinear(material.color, m_gamma));
     m_shader.setFloat("shininess", material.shininess);
     m_shader.setFloat("highlight", highlight ? 1.0f : 0.0f);
