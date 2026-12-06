@@ -12,6 +12,28 @@ Interactive 3D Virtual Exhibition - Computer Graphics final project (Hanyang Uni
 ## Tech stack
 C++, OpenGL 4.1 (core) + GLSL shaders, GLFW, GLAD, GLM, ImGui
 
+## Features
+**Basics (course requirements)**
+| Requirement | How |
+|---|---|
+| Closed exhibition space | Floor, 4 walls, ceiling built from boxes (`src/Room.cpp`) |
+| At least 5 objects | Utah Teapot, Stanford Bunny, Stanford Dragon (1996), Blender Suzanne, Spot the Cow + a procedural sculpture, each on a pedestal |
+| Material / texture | Phong material per object (color, shininess); wood floor texture; image textures on exhibits and wall panels |
+| Lighting | Ambient + attenuated room point light + one spotlight per exhibit (soft cone edge with smoothstep) |
+| Camera / object control / UI | First-person camera, exhibit selection (keys or mouse click), move/rotate/scale/recolor exhibits and edit all lights in an ImGui control panel, info card and help window |
+
+**Advanced**
+| Feature | Category | Where |
+|---|---|---|
+| Shadow mapping with PCF | Rendering | One depth map per spotlight in a texture array, 3x3 PCF, polygon + normal offset against acne (`src/Renderer.cpp`, `shaders/shadow.*`, `shaders/basic.frag`) |
+| Normal mapping | Rendering | Wood floor, tangent-space normal map (`shaders/basic.frag`) |
+| Procedural geometry | Geometry | Twisted prism rebuilt live from sides / segments / twist / taper (`src/Procedural.cpp`) |
+| Collision detection | Acceleration | AABB per exhibit, camera pushed out along the axis of least overlap (`src/Collision.cpp`) |
+| Ray picking | Interaction | Mouse ray via inverse projection/view, slab ray-AABB test (`src/Picking.cpp`) |
+| Gamma correction | Rendering | Lighting in linear space, sRGB textures, output encoded with 1/2.2 (`shaders/basic.frag`) |
+
+Shadows (and PCF), the floor normal map and gamma correction can each be switched off in the control panel to compare before/after.
+
 ## Build
 Dependencies (GLFW, GLM, ImGui) download automatically on the first configure.
 
