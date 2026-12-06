@@ -39,6 +39,7 @@ struct Material
     float shininess = 32.0f;    // bigger = smaller, sharper highlight (8 = matte, 128 = polished)
     bool rainbow = false;       // color computed in the shader from the surface position (ignores 'color')
     float metallic = 0.0f;      // 0 = plastic/paint (white highlight), 1 = metal (highlight takes the color, little diffuse)
+    float reflectivity = 0.0f;  // how much of the room it mirrors when facing you (edges reflect more: Fresnel)
 
     // Triplanar mapping, for textured models WITHOUT texture coordinates: the image is
     // projected along x, y and z and the three are blended by the surface normal.
@@ -149,7 +150,10 @@ struct Scene
     std::vector<Exhibit> exhibits;
     std::vector<WallPanel> panels;       // built once by timeline::buildPanels()
 
-    glm::vec3 ambient{0.22f};   // sRGB; ~0.035 linear after gamma decoding
+    // Hemisphere ambient: light from above (ceiling, walls) and light bounced up from the
+    // wood floor. A surface gets a mix of the two depending on which way it faces.
+    glm::vec3 ambient{0.22f};                           // from above; sRGB (~0.035 linear)
+    glm::vec3 ambientGround{0.25f, 0.20f, 0.16f};       // from below: warm floor bounce
     // Gamma correction: do the lighting math on LINEAR light values and encode the
     // result for the monitor (sRGB) at the very end. Colors picked in the GUI are sRGB.
     bool gammaCorrection = true;
@@ -157,6 +161,16 @@ struct Scene
     // smooth curve (ACES), instead of clipping at 1. Exposure scales the light first.
     bool toneMapping = true;
     float exposure = 2.2f;
+    // Bloom: light brighter than the threshold bleeds into a soft glow around it
+    bool bloom = true;
+    float bloomThreshold = 1.0f;
+    float bloomStrength = 0.15f;
+    float vignette = 0.35f;     // darkening toward the screen corners: 0 = off
+    // Reflections: the room is captured into a cube map from the middle (an "environment
+    // probe") and shiny exhibits mirror it. Capturing is slow, so it happens once and
+    // again only when asked (reflectionsDirty).
+    bool reflections = true;
+    bool reflectionsDirty = true;
     PointLight light;
     SpotlightSettings spots;
     SculptureSettings sculpture;
