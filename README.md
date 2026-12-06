@@ -5,12 +5,34 @@ Interactive 3D Virtual Exhibition - Computer Graphics final project (Hanyang Uni
 ## Team
 | Member | Role | Work |
 |---|---|---|
-| Bayasgalan Erdenebat | Team lead, rendering engine | Architecture and build setup, shaders and Phong lighting, spotlights, first-person camera, OBJ loader, renderer, ImGui control panel, procedural twisted sculpture, normal-mapped wood floor, 3D model assets |
-| Baterdene | Exhibition hall | Walls, ceiling and pedestals (`src/Room.cpp`) |
+| Bayasgalan Erdenebat | Team lead, rendering engine | Architecture and build setup, shaders and Phong lighting, spotlights, shadow mapping (PCF), gamma correction, first-person camera, OBJ loader, renderer, ImGui control panel, procedural twisted sculpture, normal-mapped wood floor, 3D model assets |
+| Baterdene | Exhibition hall & interaction | Walls, ceiling and pedestals (`src/Room.cpp`), AABB collision with the exhibits (`src/Collision.cpp`), mouse ray picking (`src/Picking.cpp`) |
 | Enkhjin | Exhibit content & UI | Exhibit data and history texts, exhibit info card, help window (`src/ExhibitData.cpp`, `src/GuiPanels.cpp`) |
 
 ## Tech stack
 C++, OpenGL 4.1 (core) + GLSL shaders, GLFW, GLAD, GLM, ImGui
+
+## Features
+**Basics (course requirements)**
+| Requirement | How |
+|---|---|
+| Closed exhibition space | Floor, 4 walls, ceiling built from boxes (`src/Room.cpp`) |
+| At least 5 objects | Utah Teapot, Stanford Bunny, Stanford Dragon (1996), Blender Suzanne, Spot the Cow + a procedural sculpture, each on a pedestal |
+| Material / texture | Phong material per object (color, shininess); wood floor texture; image textures on exhibits and wall panels |
+| Lighting | Ambient + attenuated room point light + one spotlight per exhibit (soft cone edge with smoothstep) |
+| Camera / object control / UI | First-person camera, exhibit selection (keys or mouse click), move/rotate/scale/recolor exhibits and edit all lights in an ImGui control panel, info card and help window |
+
+**Advanced**
+| Feature | Category | Where |
+|---|---|---|
+| Shadow mapping with PCF | Rendering | One depth map per spotlight in a texture array, 3x3 PCF, polygon + normal offset against acne (`src/Renderer.cpp`, `shaders/shadow.*`, `shaders/basic.frag`) |
+| Normal mapping | Rendering | Wood floor, tangent-space normal map (`shaders/basic.frag`) |
+| Procedural geometry | Geometry | Twisted prism rebuilt live from sides / segments / twist / taper (`src/Procedural.cpp`) |
+| Collision detection | Acceleration | AABB per exhibit, camera pushed out along the axis of least overlap (`src/Collision.cpp`) |
+| Ray picking | Interaction | Mouse ray via inverse projection/view, slab ray-AABB test (`src/Picking.cpp`) |
+| Gamma correction | Rendering | Lighting in linear space, sRGB textures, output encoded with 1/2.2 (`shaders/basic.frag`) |
+
+Shadows (and PCF), the floor normal map and gamma correction can each be switched off in the control panel to compare before/after.
 
 ## Build
 Dependencies (GLFW, GLM, ImGui) download automatically on the first configure.
@@ -46,10 +68,11 @@ Or open the folder in Visual Studio (File > Open > Folder), pick `exhibition.exe
 | Esc | leave mouse-look mode, otherwise quit |
 
 ## Code layout
-- `src/App.cpp` window, input, main loop · `Camera` · `Mesh` · `ObjLoader` · `Renderer` · `Shader` · `Gui.cpp`
+- `src/App.cpp` window, input, main loop · `Camera` · `Mesh` · `ObjLoader` · `Renderer` (shadow pass + main pass) · `Shader` · `Texture` · `Procedural` · `Gui.cpp`
+- `shaders/basic.*` Phong lighting, spotlights, shadows, textures, gamma · `shaders/shadow.*` depth-only pass for the shadow maps
 - `include/Scene.h` shared data (Transform, Material, Exhibit, Light)
 - Interim team tasks (done): `src/Room.cpp` (A), `src/ExhibitData.cpp` + `src/GuiPanels.cpp` (B)
-- Final team tasks - see the TODOs at the top of each file:
-  - Baterdene (C): `src/Collision.cpp` (walk into pedestals), `src/Picking.cpp` (left-click an exhibit) - branch `feature/collision`
-  - Enkhjin (D): `src/Timeline.cpp` (timeline wall, title sign), Spot texture in `src/ExhibitData.cpp`, `ASSETS.md` - branch `feature/timeline`
+- Final team tasks:
+  - Baterdene (C, done): `src/Collision.cpp` (walk into pedestals), `src/Picking.cpp` (left-click an exhibit)
+  - Enkhjin (D): `src/Timeline.cpp` (timeline wall, title sign), Spot texture in `src/ExhibitData.cpp`, `ASSETS.md` - branch `feature/timeline`, see the TODOs at the top of the file
 - Models go in `assets/models/` (see `ASSETS.md`)
