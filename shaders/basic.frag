@@ -16,6 +16,7 @@ uniform float shininess;
 uniform float highlight;   // 1.0 for the exhibit selected in the GUI, else 0.0
 uniform float emissive;    // 1.0 = glows by itself (lamp fixtures), lighting is skipped
 uniform float rainbow;     // 1.0 = color comes from the surface position instead of objectColor
+uniform float metallic;    // 0 = white highlight (plastic), 1 = colored highlight, weak diffuse (metal)
 
 // Floor textures (only used when floorTexture / floorNormal are 1.0)
 uniform sampler2D floorColorMap;
@@ -115,7 +116,10 @@ vec3 phong(vec3 N, vec3 V, vec3 L, vec3 color, vec3 albedo)
     float diff = max(dot(N, L), 0.0);
     vec3 R = reflect(-L, N);                                       // light ray mirrored around N
     float spec = (diff > 0.0) ? pow(max(dot(R, V), 0.0), shininess) : 0.0;  // no highlight on the dark side
-    return (diff * albedo + 0.5 * spec) * color;
+    // Metals reflect light in their own color and scatter little of it diffusely
+    vec3 diffuseColor = albedo * (1.0 - 0.75 * metallic);
+    vec3 specColor = mix(vec3(0.5), albedo * 1.5, metallic);
+    return (diff * diffuseColor + spec * specColor) * color;
 }
 
 void main()

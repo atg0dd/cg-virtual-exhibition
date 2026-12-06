@@ -38,6 +38,7 @@ struct Material
     glm::vec3 color{0.8f};      // RGB, each 0..1
     float shininess = 32.0f;    // bigger = smaller, sharper highlight (8 = matte, 128 = polished)
     bool rainbow = false;       // color computed in the shader from the surface position (ignores 'color')
+    float metallic = 0.0f;      // 0 = plastic/paint (white highlight), 1 = metal (highlight takes the color, little diffuse)
 };
 
 // Text shown on the exhibit info card.

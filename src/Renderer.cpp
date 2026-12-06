@@ -292,5 +292,6 @@ void Renderer::drawObject(const Mesh& mesh, const Transform& transform, const Ma
     m_shader.setFloat("highlight", highlight ? 1.0f : 0.0f);
     m_shader.setFloat("emissive", emissive ? 1.0f : 0.0f);
     m_shader.setFloat("rainbow", material.rainbow ? 1.0f : 0.0f);
+    m_shader.setFloat("metallic", material.metallic);
     mesh.draw();
 }
