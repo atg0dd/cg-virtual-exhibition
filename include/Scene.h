@@ -104,6 +104,12 @@ struct SpotlightSettings
     float outerAngle = 22.0f;   // degrees: fades to dark at this edge
     float height = 3.7f;        // lamp height above the floor
     float offset = 1.6f;        // horizontal distance from the exhibit, toward the room center
+
+    // Shadow mapping: each spotlight renders a depth image of the scene from its own
+    // point of view; a pixel the lamp can't "see" in that image is in shadow.
+    bool shadows = true;
+    bool softShadows = true;    // PCF: average 3 x 3 depth tests for a soft edge
+    float normalOffset = 0.015f;// meters: test a point pushed slightly off the surface (stops "shadow acne")
 };
 
 // Wood texture on the floor. The Renderer finds the floor by its shape

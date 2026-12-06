@@ -94,6 +94,10 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
             s.outerAngle = s.innerAngle;
         ImGui::SliderFloat("Height", &s.height, 1.5f, 4.0f, "%.2f m");
         ImGui::SliderFloat("Offset", &s.offset, 0.0f, 3.0f, "%.2f m");
+        ImGui::Checkbox("Shadows", &s.shadows);
+        ImGui::SameLine();
+        ImGui::Checkbox("Soft (PCF)", &s.softShadows);
+        ImGui::SliderFloat("Normal offset", &s.normalOffset, 0.0f, 0.05f, "%.3f m");
     }
 
     if (ImGui::CollapsingHeader("Floor"))

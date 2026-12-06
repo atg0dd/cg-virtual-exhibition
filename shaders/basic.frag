@@ -44,6 +44,13 @@ uniform vec3 spotColor;
 uniform float spotCosInner;        // cos(inner angle): full brightness inside this cone
 uniform float spotCosOuter;        // cos(outer angle): dark outside this cone
 
+// Shadow maps: layer i = depth of the scene as seen from spotlight i
+uniform sampler2DArrayShadow shadowMaps;
+uniform mat4 spotMatrix[MAX_SPOTS];   // world -> spotlight i's clip space
+uniform float shadowsOn;              // 1.0 = test shadows
+uniform float softShadows;            // 1.0 = 3 x 3 PCF
+uniform float normalOffset;           // meters to step off the surface before testing
+
 // Light gets weaker with distance d:  1 / (1 + k1*d + k2*d^2)
 float attenuation(float d, float k1, float k2)
 {
@@ -55,6 +62,30 @@ vec3 hsv2rgb(float h, float s, float v)
 {
     vec3 rgb = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
     return v * mix(vec3(1.0), rgb, s);
+}
+
+// How much of spotlight i reaches this point: 1 = fully lit, 0 = fully in shadow.
+// 'worldPos' is already pushed a little off the surface (see normalOffset).
+float spotVisibility(int i, vec3 worldPos)
+{
+    // Where is this point in the spotlight's image? clip -> NDC (-1..1) -> texture (0..1)
+    vec4 clip = spotMatrix[i] * vec4(worldPos, 1.0);
+    vec3 p = clip.xyz / clip.w * 0.5 + 0.5;
+    if (p.z >= 1.0)
+        return 1.0;   // farther than the light's far plane: no information, treat as lit
+
+    // texture() on a shadow sampler compares p.z with the stored depth and returns
+    // 1 (the lamp sees this point) or 0 (something closer blocks it), blended over 2 x 2 texels.
+    if (softShadows < 0.5)
+        return texture(shadowMaps, vec4(p.xy, float(i), p.z));
+
+    // PCF (percentage-closer filtering): average 9 tests in a 3 x 3 block -> soft edge
+    vec2 texel = 1.0 / vec2(textureSize(shadowMaps, 0).xy);
+    float lit = 0.0;
+    for (int y = -1; y <= 1; ++y)
+        for (int x = -1; x <= 1; ++x)
+            lit += texture(shadowMaps, vec4(p.xy + vec2(x, y) * texel, float(i), p.z));
+    return lit / 9.0;
 }
 
 // Phong diffuse + specular for one light. N, V, L are unit vectors.
@@ -76,6 +107,9 @@ void main()
 
     // Interpolation shortens normals, so re-normalize per pixel
     vec3 N = normalize(vNormal);
+    // Shadow tests use a point stepped slightly off the real surface (along the
+    // mesh normal, not the bumpy normal-mapped one) so it doesn't shadow itself
+    vec3 shadowPos = vWorldPos + N * normalOffset;
     vec3 V = normalize(viewPos - vWorldPos);   // pixel -> camera
 
     // Base surface color. Rainbow: hue changes with height and across the surface,
@@ -130,7 +164,10 @@ void main()
         float cone = smoothstep(spotCosOuter, spotCosInner, cosTheta);
 
         if (cone > 0.0)
-            color += phong(N, V, L, spotColor, albedo) * cone * attenuation(d, 0.09, 0.032);
+        {
+            float visible = (shadowsOn > 0.5) ? spotVisibility(i, shadowPos) : 1.0;
+            color += phong(N, V, L, spotColor, albedo) * cone * visible * attenuation(d, 0.09, 0.032);
+        }
     }
 
     // Selected exhibit gets a soft warm glow so you can see what you are editing
