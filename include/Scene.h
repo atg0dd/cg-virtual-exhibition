@@ -38,6 +38,7 @@ struct Material
     glm::vec3 color{0.8f};      // RGB, each 0..1
     float shininess = 32.0f;    // bigger = smaller, sharper highlight (8 = matte, 128 = polished)
     bool rainbow = false;       // color computed in the shader from the surface position (ignores 'color')
+    float metallic = 0.0f;      // 0 = plastic/paint (white highlight), 1 = metal (highlight takes the color, little diffuse)
 };
 
 // Text shown on the exhibit info card.
@@ -146,6 +147,10 @@ struct Scene
     // Gamma correction: do the lighting math on LINEAR light values and encode the
     // result for the monitor (sRGB) at the very end. Colors picked in the GUI are sRGB.
     bool gammaCorrection = true;
+    // Tone mapping: squeeze any brightness (0..infinity) into the screen's 0..1 range with a
+    // smooth curve (ACES), instead of clipping at 1. Exposure scales the light first.
+    bool toneMapping = true;
+    float exposure = 2.2f;
     PointLight light;
     SpotlightSettings spots;
     SculptureSettings sculpture;

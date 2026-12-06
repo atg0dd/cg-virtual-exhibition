@@ -16,6 +16,7 @@ uniform float shininess;
 uniform float highlight;   // 1.0 for the exhibit selected in the GUI, else 0.0
 uniform float emissive;    // 1.0 = glows by itself (lamp fixtures), lighting is skipped
 uniform float rainbow;     // 1.0 = color comes from the surface position instead of objectColor
+uniform float metallic;    // 0 = white highlight (plastic), 1 = colored highlight, weak diffuse (metal)
 
 // Floor textures (only used when floorTexture / floorNormal are 1.0)
 uniform sampler2D floorColorMap;
@@ -32,6 +33,8 @@ uniform float useAlbedoMap;    // 1.0 = color comes from albedoMap
 // Gamma correction. Colors arrive LINEAR (converted on the CPU, and sRGB textures are
 // decoded by the GPU), lighting adds linear light, and the result is encoded at the end.
 uniform float gammaOn;
+uniform float toneMapOn;   // 1.0 = ACES tone mapping
+uniform float exposure;    // multiplies the light before tone mapping
 
 uniform vec3 viewPos;
 uniform vec3 ambientColor; // light that reaches everything, so shadows aren't pure black
@@ -72,6 +75,13 @@ vec3 hsv2rgb(float h, float s, float v)
 vec3 encode(vec3 c) { return (gammaOn > 0.5) ? pow(c, vec3(1.0 / 2.2)) : c; }
 vec3 decode(vec3 c) { return (gammaOn > 0.5) ? pow(c, vec3(2.2)) : c; }
 
+// ACES filmic curve (Krzysztof Narkowicz's fit): about linear in the darks, rolls off
+// smoothly toward 1.0 in the highlights, so bright spots don't clip to flat white.
+vec3 acesFilm(vec3 x)
+{
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
 // A color texture is always decoded to linear by the GPU (sRGB format).
 // With gamma correction off, undo that so it looks as stored.
 vec3 colorTexture(vec3 linearRGB) { return (gammaOn > 0.5) ? linearRGB : pow(linearRGB, vec3(1.0 / 2.2)); }
@@ -106,7 +116,10 @@ vec3 phong(vec3 N, vec3 V, vec3 L, vec3 color, vec3 albedo)
     float diff = max(dot(N, L), 0.0);
     vec3 R = reflect(-L, N);                                       // light ray mirrored around N
     float spec = (diff > 0.0) ? pow(max(dot(R, V), 0.0), shininess) : 0.0;  // no highlight on the dark side
-    return (diff * albedo + 0.5 * spec) * color;
+    // Metals reflect light in their own color and scatter little of it diffusely
+    vec3 diffuseColor = albedo * (1.0 - 0.75 * metallic);
+    vec3 specColor = mix(vec3(0.5), albedo * 1.5, metallic);
+    return (diff * diffuseColor + spec * specColor) * color;
 }
 
 void main()
@@ -184,6 +197,10 @@ void main()
 
     // Selected exhibit gets a soft warm glow so you can see what you are editing
     color += highlight * decode(vec3(0.20, 0.16, 0.05));
+
+    color *= exposure;
+    if (toneMapOn > 0.5)
+        color = acesFilm(color);
 
     FragColor = vec4(encode(color), 1.0);
 }
