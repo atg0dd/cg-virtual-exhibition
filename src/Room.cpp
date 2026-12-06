@@ -78,7 +78,7 @@ std::vector<SceneObject> buildRoom()
 SceneObject backWall;
 backWall.transform.position = glm::vec3(0.0f, HEIGHT / 2.0f, -DEPTH / 2.0f);
 backWall.transform.scale = glm::vec3(WIDTH, HEIGHT, WALL_THICKNESS);
-backWall.material.color = glm::vec3(0.85f, 0.83f, 0.78f);
+backWall.material.color = glm::vec3(0.93f, 0.91f, 0.87f);
 backWall.material.shininess = 8.0f;
 parts.push_back(backWall);
 
@@ -111,10 +111,29 @@ parts.push_back(rightWall);
 SceneObject ceiling;
 ceiling.transform.position = glm::vec3(0.0f, HEIGHT + WALL_THICKNESS * 0.5f, 0.0f);
 ceiling.transform.scale = glm::vec3(WIDTH, WALL_THICKNESS, DEPTH);
-ceiling.material.color = glm::vec3(0.70f, 0.68f, 0.65f);
+ceiling.material.color = glm::vec3(0.22f, 0.17f, 0.13f);
 ceiling.material.shininess = 8.0f;
 parts.push_back(ceiling);
+// E-3: White baseboards
+SceneObject backBaseboard;
+backBaseboard.transform.position = glm::vec3(0.0f, 0.06f, -5.885f);
+backBaseboard.transform.scale = glm::vec3(WIDTH - 0.4f, 0.12f, 0.03f);
+backBaseboard.material.color = glm::vec3(0.96f, 0.95f, 0.93f);
+backBaseboard.material.shininess = 16.0f;
+parts.push_back(backBaseboard);
 
+SceneObject frontBaseboard = backBaseboard;
+frontBaseboard.transform.position.z = 5.885f;
+parts.push_back(frontBaseboard);
+
+SceneObject leftBaseboard = backBaseboard;
+leftBaseboard.transform.position = glm::vec3(-7.885f, 0.06f, 0.0f);
+leftBaseboard.transform.scale = glm::vec3(0.03f, 0.12f, DEPTH - 0.4f);
+parts.push_back(leftBaseboard);
+
+SceneObject rightBaseboard = leftBaseboard;
+rightBaseboard.transform.position.x = 7.885f;
+parts.push_back(rightBaseboard);
     return parts;
 }
 
@@ -167,9 +186,13 @@ std::vector<SceneObject> buildPedestals(const std::vector<Exhibit>& exhibits)
             e.transform.position.z
         );
 
-        p.transform.scale = glm::vec3(0.8f, height, 0.8f);
+        p.transform.scale = glm::vec3(
+            e.transform.scale.x + 0.2f,
+            height,
+            e.transform.scale.x + 0.2f
+        );
 
-        p.material.color = glm::vec3(0.82f, 0.82f, 0.80f);
+        p.material.color = glm::vec3(0.92f, 0.92f, 0.90f);
         p.material.shininess = 16.0f;
 
         pedestals.push_back(p);

@@ -88,7 +88,7 @@ std::vector<AABB> buildExhibitBoxes(const std::vector<Exhibit>& exhibits)
 
     for (const Exhibit& e : exhibits)
     {
-        float half = glm::max(0.4f, 0.5f * e.transform.scale.x);
+        float half = 0.5f * (e.transform.scale.x + 0.2f);
 
         const glm::vec3& p = e.transform.position;
 
