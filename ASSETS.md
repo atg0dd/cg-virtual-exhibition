@@ -13,4 +13,7 @@
 | Asset | Source URL | License | Used for |
 |---|---|---|---|
 | WoodFloor051 (1K, Color + NormalGL) → `assets/textures/wood_floor_*.jpg` | https://ambientcg.com/view?id=WoodFloor051 | CC0 1.0 | Floor color + normal map |
+| Marble005 (1K, Color) → `assets/textures/marble_color.jpg` | https://ambientcg.com/view?id=Marble005 | CC0 1.0 | Stanford Bunny (triplanar) |
+| Metal048C (1K, Color) → `assets/textures/gold_color.jpg` | https://ambientcg.com/view?id=Metal048C | CC0 1.0 | Stanford Dragon (triplanar) |
+| Marble012 (1K, Color) → `assets/textures/marble_grey_color.jpg` | https://ambientcg.com/view?id=Marble012 | CC0 1.0 | Blender Suzanne (triplanar) |
 | stb_image.h v2.30 → `external/stb/` | https://github.com/nothings/stb | Public domain / MIT | Loading JPG/PNG textures |

@@ -18,7 +18,7 @@ C++, OpenGL 4.1 (core) + GLSL shaders, GLFW, GLAD, GLM, ImGui
 |---|---|
 | Closed exhibition space | Floor, 4 walls, ceiling built from boxes (`src/Room.cpp`) |
 | At least 5 objects | Utah Teapot, Stanford Bunny, Stanford Dragon (1996), Blender Suzanne, Spot the Cow + a procedural sculpture, each on a pedestal |
-| Material / texture | Phong material per object (color, shininess); wood floor texture; image textures on exhibits and wall panels |
+| Material / texture | Phong material per object (color, shininess, metallic); wood floor texture; image textures on exhibits (UV or triplanar) and wall panels |
 | Lighting | Ambient + attenuated room point light + one spotlight per exhibit (soft cone edge with smoothstep) |
 | Camera / object control / UI | First-person camera, exhibit selection (keys or mouse click), move/rotate/scale/recolor exhibits and edit all lights in an ImGui control panel, info card and help window |
 
@@ -31,8 +31,10 @@ C++, OpenGL 4.1 (core) + GLSL shaders, GLFW, GLAD, GLM, ImGui
 | Collision detection | Acceleration | AABB per exhibit, camera pushed out along the axis of least overlap (`src/Collision.cpp`) |
 | Ray picking | Interaction | Mouse ray via inverse projection/view, slab ray-AABB test (`src/Picking.cpp`) |
 | Gamma correction | Rendering | Lighting in linear space, sRGB textures, output encoded with 1/2.2 (`shaders/basic.frag`) |
+| Tone mapping | Rendering | ACES filmic curve with an exposure setting, so bright spots roll off instead of clipping (`shaders/basic.frag`) |
+| Triplanar texture mapping | Rendering | Textures on models without UVs (marble bunny and Suzanne, gold dragon): 3 planar projections in model space blended by the normal (`shaders/basic.frag`) |
 
-Shadows (and PCF), the floor normal map and gamma correction can each be switched off in the control panel to compare before/after.
+Shadows (and PCF), the floor normal map, gamma correction, tone mapping and triplanar mapping can each be switched off in the control panel to compare before/after.
 
 ## Build
 Dependencies (GLFW, GLM, ImGui) download automatically on the first configure.

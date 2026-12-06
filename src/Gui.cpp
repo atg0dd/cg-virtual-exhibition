@@ -142,6 +142,16 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
         ImGui::ColorEdit3("Color", &e.material.color.x);
         ImGui::SliderFloat("Shininess", &e.material.shininess, 1.0f, 256.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
         ImGui::SliderFloat("Metallic", &e.material.metallic, 0.0f, 1.0f, "%.2f");
+        if (e.texture)
+        {
+            ImGui::Checkbox("Triplanar", &e.material.triplanar);
+            if (e.material.triplanar)
+            {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(120.0f);
+                ImGui::SliderFloat("Texture scale", &e.material.textureScale, 0.25f, 8.0f, "%.2f");
+            }
+        }
         ImGui::Checkbox("Rainbow", &e.material.rainbow);
     }
 
