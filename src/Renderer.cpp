@@ -110,6 +110,8 @@ void Renderer::draw(const Scene& scene, const Camera& camera, float aspect, int 
     m_shader.setVec3("viewPos", camera.position);
     m_gamma = scene.gammaCorrection;
     m_shader.setFloat("gammaOn", m_gamma ? 1.0f : 0.0f);
+    m_shader.setFloat("toneMapOn", scene.toneMapping ? 1.0f : 0.0f);
+    m_shader.setFloat("exposure", scene.exposure);
     m_shader.setVec3("ambientColor", toLinear(scene.ambient, m_gamma));
     m_shader.setVec3("lightPos", scene.light.position);
     m_shader.setVec3("lightColor", toLinear(scene.light.color, m_gamma) * scene.light.intensity);

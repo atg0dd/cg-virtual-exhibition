@@ -32,6 +32,8 @@ uniform float useAlbedoMap;    // 1.0 = color comes from albedoMap
 // Gamma correction. Colors arrive LINEAR (converted on the CPU, and sRGB textures are
 // decoded by the GPU), lighting adds linear light, and the result is encoded at the end.
 uniform float gammaOn;
+uniform float toneMapOn;   // 1.0 = ACES tone mapping
+uniform float exposure;    // multiplies the light before tone mapping
 
 uniform vec3 viewPos;
 uniform vec3 ambientColor; // light that reaches everything, so shadows aren't pure black
@@ -71,6 +73,13 @@ vec3 hsv2rgb(float h, float s, float v)
 // Linear -> what the monitor expects (sRGB, approximated by the power 1/2.2), and back
 vec3 encode(vec3 c) { return (gammaOn > 0.5) ? pow(c, vec3(1.0 / 2.2)) : c; }
 vec3 decode(vec3 c) { return (gammaOn > 0.5) ? pow(c, vec3(2.2)) : c; }
+
+// ACES filmic curve (Krzysztof Narkowicz's fit): about linear in the darks, rolls off
+// smoothly toward 1.0 in the highlights, so bright spots don't clip to flat white.
+vec3 acesFilm(vec3 x)
+{
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
 
 // A color texture is always decoded to linear by the GPU (sRGB format).
 // With gamma correction off, undo that so it looks as stored.
@@ -184,6 +193,10 @@ void main()
 
     // Selected exhibit gets a soft warm glow so you can see what you are editing
     color += highlight * decode(vec3(0.20, 0.16, 0.05));
+
+    color *= exposure;
+    if (toneMapOn > 0.5)
+        color = acesFilm(color);
 
     FragColor = vec4(encode(color), 1.0);
 }
