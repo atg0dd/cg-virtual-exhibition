@@ -160,6 +160,10 @@ struct Scene
     // smooth curve (ACES), instead of clipping at 1. Exposure scales the light first.
     bool toneMapping = true;
     float exposure = 2.2f;
+    // Bloom: light brighter than the threshold bleeds into a soft glow around it
+    bool bloom = true;
+    float bloomThreshold = 1.0f;
+    float bloomStrength = 0.15f;
     PointLight light;
     SpotlightSettings spots;
     SculptureSettings sculpture;

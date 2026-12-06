@@ -5,6 +5,8 @@ in vec2 vUV;
 out vec4 FragColor;
 
 uniform sampler2D hdrImage;   // linear light, may be brighter than 1.0
+uniform sampler2D bloomImage; // blurred bright parts (already exposed)
+uniform float bloomStrength;
 uniform float exposure;
 uniform float toneMapOn;
 uniform float gammaOn;
@@ -19,6 +21,7 @@ vec3 acesFilm(vec3 x)
 void main()
 {
     vec3 color = texture(hdrImage, vUV).rgb * exposure;
+    color += texture(bloomImage, vUV).rgb * bloomStrength;
 
     if (toneMapOn > 0.5)
         color = acesFilm(color);
