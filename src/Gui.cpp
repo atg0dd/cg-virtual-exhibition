@@ -77,6 +77,9 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
     if (ImGui::CollapsingHeader("Room light", ImGuiTreeNodeFlags_DefaultOpen))
     {
         ImGui::Checkbox("Gamma correction", &scene.gammaCorrection);
+        ImGui::SameLine();
+        ImGui::Checkbox("Tone mapping", &scene.toneMapping);
+        ImGui::SliderFloat("Exposure", &scene.exposure, 0.2f, 5.0f, "%.2f");
         ImGui::ColorEdit3("Ambient", &scene.ambient.x);
         ImGui::DragFloat3("Position##light", &scene.light.position.x, 0.05f);
         ImGui::ColorEdit3("Color##light", &scene.light.color.x);
