@@ -149,7 +149,10 @@ struct Scene
     std::vector<Exhibit> exhibits;
     std::vector<WallPanel> panels;       // built once by timeline::buildPanels()
 
-    glm::vec3 ambient{0.22f};   // sRGB; ~0.035 linear after gamma decoding
+    // Hemisphere ambient: light from above (ceiling, walls) and light bounced up from the
+    // wood floor. A surface gets a mix of the two depending on which way it faces.
+    glm::vec3 ambient{0.22f};                           // from above; sRGB (~0.035 linear)
+    glm::vec3 ambientGround{0.25f, 0.20f, 0.16f};       // from below: warm floor bounce
     // Gamma correction: do the lighting math on LINEAR light values and encode the
     // result for the monitor (sRGB) at the very end. Colors picked in the GUI are sRGB.
     bool gammaCorrection = true;

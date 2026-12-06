@@ -40,7 +40,8 @@ uniform float toneMapOn;   // 1.0 = ACES tone mapping
 uniform float exposure;    // multiplies the light before tone mapping
 
 uniform vec3 viewPos;
-uniform vec3 ambientColor; // light that reaches everything, so shadows aren't pure black
+uniform vec3 ambientColor;  // light from above that reaches everything, so shadows aren't pure black
+uniform vec3 ambientGround; // light bounced up from the floor (hemisphere ambient)
 
 // Room light: a point light that shines in every direction
 uniform vec3 lightPos;
@@ -191,7 +192,9 @@ void main()
         }
     }
 
-    vec3 color = ambientColor * albedo;
+    // Hemisphere ambient: facing up (N.y = 1) gets the light from above, facing down the floor bounce
+    vec3 ambient = mix(ambientGround, ambientColor, 0.5 + 0.5 * N.y);
+    vec3 color = ambient * albedo;
 
     // Room light
     vec3 toLight = lightPos - vWorldPos;

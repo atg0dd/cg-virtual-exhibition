@@ -80,7 +80,8 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
         ImGui::SameLine();
         ImGui::Checkbox("Tone mapping", &scene.toneMapping);
         ImGui::SliderFloat("Exposure", &scene.exposure, 0.2f, 5.0f, "%.2f");
-        ImGui::ColorEdit3("Ambient", &scene.ambient.x);
+        ImGui::ColorEdit3("Ambient above", &scene.ambient.x);
+        ImGui::ColorEdit3("Ambient below", &scene.ambientGround.x);
         ImGui::DragFloat3("Position##light", &scene.light.position.x, 0.05f);
         ImGui::ColorEdit3("Color##light", &scene.light.color.x);
         ImGui::SliderFloat("Intensity##light", &scene.light.intensity, 0.0f, 3.0f);
