@@ -78,7 +78,7 @@ std::vector<SceneObject> buildRoom()
 SceneObject backWall;
 backWall.transform.position = glm::vec3(0.0f, HEIGHT / 2.0f, -DEPTH / 2.0f);
 backWall.transform.scale = glm::vec3(WIDTH, HEIGHT, WALL_THICKNESS);
-backWall.material.color = glm::vec3(0.85f, 0.83f, 0.78f);
+backWall.material.color = glm::vec3(0.93f, 0.91f, 0.87f);
 backWall.material.shininess = 8.0f;
 parts.push_back(backWall);
 
