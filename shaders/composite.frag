@@ -7,6 +7,7 @@ out vec4 FragColor;
 uniform sampler2D hdrImage;   // linear light, may be brighter than 1.0
 uniform sampler2D bloomImage; // blurred bright parts (already exposed)
 uniform float bloomStrength;
+uniform float vignette;       // 0 = off; how much the corners darken
 uniform float exposure;
 uniform float toneMapOn;
 uniform float gammaOn;
@@ -25,6 +26,11 @@ void main()
 
     if (toneMapOn > 0.5)
         color = acesFilm(color);
+
+    // Vignette: like a camera lens, a little darker toward the corners, which draws the eye
+    // to the middle. 0 at the center, 1 at the corners (aspect-independent enough here).
+    float d = length(vUV - 0.5) * 1.414;
+    color *= 1.0 - vignette * smoothstep(0.35, 1.0, d);
 
     // Linear -> sRGB for the monitor (approximated by the power 1/2.2)
     if (gammaOn > 0.5)

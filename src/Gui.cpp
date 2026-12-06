@@ -86,6 +86,7 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
             ImGui::SliderFloat("Bloom threshold", &scene.bloomThreshold, 0.2f, 3.0f, "%.2f");
             ImGui::SliderFloat("Bloom strength", &scene.bloomStrength, 0.0f, 1.0f, "%.2f");
         }
+        ImGui::SliderFloat("Vignette", &scene.vignette, 0.0f, 1.0f, "%.2f");
         ImGui::ColorEdit3("Ambient above", &scene.ambient.x);
         ImGui::ColorEdit3("Ambient below", &scene.ambientGround.x);
         ImGui::DragFloat3("Position##light", &scene.light.position.x, 0.05f);

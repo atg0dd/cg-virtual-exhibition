@@ -154,6 +154,7 @@ void PostProcess::end(const Scene& scene)
     m_compositeShader.setInt("bloomImage", 1);
     m_compositeShader.setFloat("bloomStrength", scene.bloom ? scene.bloomStrength : 0.0f);
     m_compositeShader.setFloat("exposure", scene.exposure);
+    m_compositeShader.setFloat("vignette", scene.vignette);
     m_compositeShader.setFloat("toneMapOn", scene.toneMapping ? 1.0f : 0.0f);
     m_compositeShader.setFloat("gammaOn", scene.gammaCorrection ? 1.0f : 0.0f);
     drawFullscreen();

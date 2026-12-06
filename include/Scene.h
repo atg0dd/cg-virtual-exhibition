@@ -164,6 +164,7 @@ struct Scene
     bool bloom = true;
     float bloomThreshold = 1.0f;
     float bloomStrength = 0.15f;
+    float vignette = 0.35f;     // darkening toward the screen corners: 0 = off
     PointLight light;
     SpotlightSettings spots;
     SculptureSettings sculpture;
