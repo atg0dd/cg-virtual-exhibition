@@ -67,8 +67,8 @@ std::vector<Exhibit> createExhibits()
     bunny.transform.rotation = glm::vec3(0.0f, 50.0f, 0.0f);
     bunny.transform.scale = glm::vec3(1.0f);
 
-    bunny.material.color = glm::vec3(0.85f, 0.72f, 0.55f);
-    bunny.material.shininess = 32.0f;
+    bunny.material.color = glm::vec3(0.92f, 0.91f, 0.88f);   // white plaster
+    bunny.material.shininess = 24.0f;
 
     bunny.info.title = "Stanford Bunny";
     bunny.info.year = 1994;
@@ -91,8 +91,9 @@ std::vector<Exhibit> createExhibits()
     dragon.transform.rotation = glm::vec3(0.0f, -50.0f, 0.0f);
     dragon.transform.scale = glm::vec3(0.8f);
 
-    dragon.material.color = glm::vec3(0.25f, 0.65f, 0.40f);
-    dragon.material.shininess = 96.0f;
+    dragon.material.color = glm::vec3(0.85f, 0.62f, 0.28f);  // polished gold
+    dragon.material.shininess = 48.0f;
+    dragon.material.metallic = 1.0f;
 
     dragon.info.title = "Stanford Dragon";
     dragon.info.year = 1996;
@@ -116,8 +117,8 @@ std::vector<Exhibit> createExhibits()
     suzanne.transform.rotation = glm::vec3(0.0f, 110.0f, 0.0f);
     suzanne.transform.scale = glm::vec3(1.0f);
 
-    suzanne.material.color = glm::vec3(0.85f, 0.55f, 0.25f);
-    suzanne.material.shininess = 64.0f;
+    suzanne.material.color = glm::vec3(0.60f, 0.60f, 0.62f); // matte grey clay
+    suzanne.material.shininess = 16.0f;
 
     suzanne.info.title = "Blender Suzanne";
     suzanne.info.year = 2002;
