@@ -68,10 +68,11 @@ Or open the folder in Visual Studio (File > Open > Folder), pick `exhibition.exe
 | Esc | leave mouse-look mode, otherwise quit |
 
 ## Code layout
-- `src/App.cpp` window, input, main loop · `Camera` · `Mesh` · `ObjLoader` · `Renderer` · `Shader` · `Gui.cpp`
+- `src/App.cpp` window, input, main loop · `Camera` · `Mesh` · `ObjLoader` · `Renderer` (shadow pass + main pass) · `Shader` · `Texture` · `Procedural` · `Gui.cpp`
+- `shaders/basic.*` Phong lighting, spotlights, shadows, textures, gamma · `shaders/shadow.*` depth-only pass for the shadow maps
 - `include/Scene.h` shared data (Transform, Material, Exhibit, Light)
 - Interim team tasks (done): `src/Room.cpp` (A), `src/ExhibitData.cpp` + `src/GuiPanels.cpp` (B)
-- Final team tasks - see the TODOs at the top of each file:
-  - Baterdene (C): `src/Collision.cpp` (walk into pedestals), `src/Picking.cpp` (left-click an exhibit) - branch `feature/collision`
-  - Enkhjin (D): `src/Timeline.cpp` (timeline wall, title sign), Spot texture in `src/ExhibitData.cpp`, `ASSETS.md` - branch `feature/timeline`
+- Final team tasks:
+  - Baterdene (C, done): `src/Collision.cpp` (walk into pedestals), `src/Picking.cpp` (left-click an exhibit)
+  - Enkhjin (D): `src/Timeline.cpp` (timeline wall, title sign), Spot texture in `src/ExhibitData.cpp`, `ASSETS.md` - branch `feature/timeline`, see the TODOs at the top of the file
 - Models go in `assets/models/` (see `ASSETS.md`)
