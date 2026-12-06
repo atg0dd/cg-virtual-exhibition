@@ -73,7 +73,7 @@ std::vector<Exhibit> createExhibits()
     bunny.textureFile = "marble_color.jpg";                  // white marble statue
     bunny.material.triplanar = true;
     bunny.material.textureScale = 1.0f;
-    bunny.material.color = glm::vec3(1.0f);                  // the texture gives the color
+    bunny.material.color = glm::vec3(0.82f);                 // texture color, a bit darker so the veins survive the spotlight
 
     bunny.info.title = "Stanford Bunny";
     bunny.info.year = 1994;
