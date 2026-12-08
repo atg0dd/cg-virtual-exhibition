@@ -97,6 +97,14 @@ std::vector<WallPanel> buildPanels()
     //        Mirrored text = wrong rotation (try -90 and see what happens).
     // ---------------------------------------------------------------------
 
+    // timeline.png is drawn by tools/make_panels.py
+    WallPanel history;
+    history.transform.position = glm::vec3(-7.88f, 2.2f, -1.0f);
+    history.transform.rotation = glm::vec3(0.0f, 90.0f, 0.0f);
+    history.transform.scale    = glm::vec3(6.0f, 1.5f, 1.0f);
+    history.imageFile          = "timeline.png";
+    panels.push_back(history);
+
     // ---------------------------------------------------------------------
     // TODO(D-3): a title sign on the BACK wall, above the teapot.
     //
