@@ -30,6 +30,8 @@
 
 #include "Room.h"
 
+#include <cmath>
+
 namespace room {
 
 std::vector<SceneObject> buildRoom()
@@ -228,13 +230,19 @@ std::vector<SceneObject> buildPedestals(const std::vector<Exhibit>& exhibits)
 
         pedestals.push_back(p);
 
-        // Dark nameplate on the front
+        // Dark nameplate on the side that faces the middle of the room
+        // (the +-x or +-z side, whichever points more toward the center)
+        const float halfWidth = 0.5f * p.transform.scale.x;
+        const float out = halfWidth + 0.0125f;   // half the plaque's thickness sticks out
+        glm::vec3 side(0.0f, 0.0f, 1.0f);
+        if (std::abs(e.transform.position.x) > std::abs(e.transform.position.z))
+            side = glm::vec3(e.transform.position.x > 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f);
+        else if (e.transform.position.z > 0.0f)
+            side = glm::vec3(0.0f, 0.0f, -1.0f);
+
         SceneObject plaque;
-        plaque.transform.position = glm::vec3(
-            e.transform.position.x,
-            height * 0.72f,
-            e.transform.position.z + 0.412f
-        );
+        plaque.transform.position = glm::vec3(e.transform.position.x, height * 0.72f, e.transform.position.z) + side * out;
+        plaque.transform.rotation.y = side.x != 0.0f ? 90.0f : 0.0f;
         plaque.transform.scale = glm::vec3(0.52f, 0.14f, 0.025f);
         plaque.material.color = glm::vec3(0.035f, 0.035f, 0.04f);
         plaque.material.shininess = 8.0f;
