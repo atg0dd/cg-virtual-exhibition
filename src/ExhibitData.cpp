@@ -156,8 +156,9 @@ std::vector<Exhibit> createExhibits()
     spot.transform.rotation = glm::vec3(0.0f, 70.0f, 0.0f);   // the cow faces +x in its file
     spot.transform.scale = glm::vec3(1.0f);
 
-    spot.material.color = glm::vec3(0.80f, 0.80f, 0.85f);
+    spot.material.color = glm::vec3(1.0f);                   // the texture gives the color
     spot.material.shininess = 32.0f;
+    spot.textureFile = "spot_texture.png";                   // uses the UVs stored in spot.obj
 
     spot.info.title = "Spot the Cow";
     spot.info.year = 2012;
