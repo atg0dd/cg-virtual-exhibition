@@ -120,6 +120,14 @@ std::vector<WallPanel> buildPanels()
     //        Positions of all exhibits: ExhibitData.cpp.
     // ---------------------------------------------------------------------
 
+    // title.png is drawn by tools/make_panels.py
+    WallPanel title;
+    title.transform.position = glm::vec3(0.0f, 3.2f, -5.88f);
+    title.transform.rotation = glm::vec3(0.0f, 0.0f, 0.0f);
+    title.transform.scale    = glm::vec3(4.0f, 0.6f, 1.0f);
+    title.imageFile          = "title.png";
+    panels.push_back(title);
+
     return panels;
 }
 
