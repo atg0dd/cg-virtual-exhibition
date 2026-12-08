@@ -76,7 +76,23 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
 
     if (ImGui::CollapsingHeader("Room light", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        ImGui::ColorEdit3("Ambient", &scene.ambient.x);
+        ImGui::Checkbox("Gamma correction", &scene.gammaCorrection);
+        ImGui::SameLine();
+        ImGui::Checkbox("Tone mapping", &scene.toneMapping);
+        ImGui::SliderFloat("Exposure", &scene.exposure, 0.2f, 5.0f, "%.2f");
+        ImGui::Checkbox("Bloom", &scene.bloom);
+        if (scene.bloom)
+        {
+            ImGui::SliderFloat("Bloom threshold", &scene.bloomThreshold, 0.2f, 3.0f, "%.2f");
+            ImGui::SliderFloat("Bloom strength", &scene.bloomStrength, 0.0f, 1.0f, "%.2f");
+        }
+        ImGui::SliderFloat("Vignette", &scene.vignette, 0.0f, 1.0f, "%.2f");
+        ImGui::Checkbox("Reflections", &scene.reflections);
+        ImGui::SameLine();
+        if (ImGui::Button("Update reflections"))
+            scene.reflectionsDirty = true;
+        ImGui::ColorEdit3("Ambient above", &scene.ambient.x);
+        ImGui::ColorEdit3("Ambient below", &scene.ambientGround.x);
         ImGui::DragFloat3("Position##light", &scene.light.position.x, 0.05f);
         ImGui::ColorEdit3("Color##light", &scene.light.color.x);
         ImGui::SliderFloat("Intensity##light", &scene.light.intensity, 0.0f, 3.0f);
@@ -94,6 +110,10 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
             s.outerAngle = s.innerAngle;
         ImGui::SliderFloat("Height", &s.height, 1.5f, 4.0f, "%.2f m");
         ImGui::SliderFloat("Offset", &s.offset, 0.0f, 3.0f, "%.2f m");
+        ImGui::Checkbox("Shadows", &s.shadows);
+        ImGui::SameLine();
+        ImGui::Checkbox("Soft (PCF)", &s.softShadows);
+        ImGui::SliderFloat("Normal offset", &s.normalOffset, 0.0f, 0.05f, "%.3f m");
     }
 
     if (ImGui::CollapsingHeader("Floor"))
@@ -124,8 +144,11 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
         }
 
         Exhibit& e = scene.exhibits[selectedExhibit];
-        ImGui::DragFloat3("Position", &e.transform.position.x, 0.05f);
-        ImGui::DragFloat3("Rotation", &e.transform.rotation.x, 1.0f, -360.0f, 360.0f, "%.0f");
+        // Moving or turning an exhibit changes what the others reflect: capture again
+        if (ImGui::DragFloat3("Position", &e.transform.position.x, 0.05f))
+            scene.reflectionsDirty = true;
+        if (ImGui::DragFloat3("Rotation", &e.transform.rotation.x, 1.0f, -360.0f, 360.0f, "%.0f"))
+            scene.reflectionsDirty = true;
 
         float size = e.transform.scale.x;   // uniform scale only
         if (ImGui::SliderFloat("Size", &size, 0.1f, 3.0f, "%.2f m"))
@@ -133,6 +156,18 @@ void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& 
 
         ImGui::ColorEdit3("Color", &e.material.color.x);
         ImGui::SliderFloat("Shininess", &e.material.shininess, 1.0f, 256.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
+        ImGui::SliderFloat("Metallic", &e.material.metallic, 0.0f, 1.0f, "%.2f");
+        ImGui::SliderFloat("Reflectivity", &e.material.reflectivity, 0.0f, 1.0f, "%.2f");
+        if (e.texture)
+        {
+            ImGui::Checkbox("Triplanar", &e.material.triplanar);
+            if (e.material.triplanar)
+            {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(120.0f);
+                ImGui::SliderFloat("Texture scale", &e.material.textureScale, 0.25f, 8.0f, "%.2f");
+            }
+        }
         ImGui::Checkbox("Rainbow", &e.material.rainbow);
     }
 

@@ -86,7 +86,20 @@ std::vector<AABB> buildExhibitBoxes(const std::vector<Exhibit>& exhibits)
     //        and check the numbers against ExhibitData.cpp. Remove it afterwards.
     // ---------------------------------------------------------------------
 
-    (void)exhibits;   // remove this line when you use 'exhibits'
+    for (const Exhibit& e : exhibits)
+    {
+        float half = 0.5f * (e.transform.scale.x + 0.2f);
+
+        const glm::vec3& p = e.transform.position;
+
+        AABB box;
+        box.min = glm::vec3(p.x - half, 0.0f, p.z - half);
+        box.max = glm::vec3(p.x + half,
+            p.y + e.transform.scale.y,
+            p.z + half);
+
+        boxes.push_back(box);
+    }
     return boxes;
 }
 
@@ -120,9 +133,34 @@ glm::vec3 pushOut(glm::vec3 position, float radius, const std::vector<AABB>& box
     //        Fly up with E above a pedestal: you can pass over it.
     //        Walk into the sculpture in the middle (it has no pedestal): you stop too.
     // ---------------------------------------------------------------------
+    for (const AABB& box : boxes)
+    {
+        float minX = box.min.x - radius;
+        float maxX = box.max.x + radius;
+        float minZ = box.min.z - radius;
+        float maxZ = box.max.z + radius;
 
-    (void)radius;   // remove these two lines when you use them
-    (void)boxes;
+        if (position.y - 1.5f > box.max.y)
+            continue;
+
+        if (position.x <= minX || position.x >= maxX ||
+            position.z <= minZ || position.z >= maxZ)
+            continue;
+
+        float left = position.x - minX;
+        float right = maxX - position.x;
+        float back = position.z - minZ;
+        float front = maxZ - position.z;
+
+        if (left <= right && left <= back && left <= front)
+            position.x = minX;
+        else if (right <= back && right <= front)
+            position.x = maxX;
+        else if (back <= front)
+            position.z = minZ;
+        else
+            position.z = maxZ;
+    }
     return position;
 }
 

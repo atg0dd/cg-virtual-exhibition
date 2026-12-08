@@ -130,12 +130,12 @@ void App::loadScene()
         panel.texture = getTexture(panel.imageFile);
 
     // Wood floor (CC0, ambientCG WoodFloor051). If a file is missing the floor keeps its plain color.
-    m_floorColor = std::make_unique<Texture>(ASSET_DIR "textures/wood_floor_color.jpg");
+    m_floorColor = std::make_unique<Texture>(ASSET_DIR "textures/wood_floor_color.jpg", true);   // color: sRGB
     m_floorNormal = std::make_unique<Texture>(ASSET_DIR "textures/wood_floor_normal.jpg");
     m_scene.floor.colorMap = m_floorColor.get();
     m_scene.floor.normalMap = m_floorNormal.get();
 
-    m_scene.light.position = glm::vec3(0.0f, room::HEIGHT - 0.5f, 0.0f);
+    m_scene.light.position = glm::vec3(0.0f, room::HEIGHT - 1.2f, 0.0f);
     m_scene.spots.height = room::HEIGHT - 0.3f;
     m_camera = Camera(glm::vec3(0.0f, 1.7f, room::DEPTH * 0.5f - 1.5f));
 }
@@ -187,7 +187,7 @@ const Texture* App::getTexture(const std::string& imageFile)
 
     auto found = m_textures.find(imageFile);
     if (found == m_textures.end())
-        found = m_textures.emplace(imageFile, std::make_unique<Texture>(ASSET_DIR "textures/" + imageFile)).first;
+        found = m_textures.emplace(imageFile, std::make_unique<Texture>(ASSET_DIR "textures/" + imageFile, true)).first;
     return found->second->valid() ? found->second.get() : nullptr;
 }
 
@@ -340,8 +340,8 @@ void App::run()
 
         if (fbHeight > 0)   // height is 0 while minimized
         {
-            const float aspect = static_cast<float>(fbWidth) / static_cast<float>(fbHeight);
-            m_renderer->draw(m_scene, m_camera, aspect, m_selected);
+            if (m_renderer->draw(m_scene, m_camera, fbWidth, fbHeight, m_selected))
+                m_scene.reflectionsDirty = false;   // the reflections were just captured
         }
 
         gui::beginFrame();

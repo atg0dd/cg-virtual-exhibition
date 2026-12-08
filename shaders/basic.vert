@@ -17,6 +17,7 @@ out vec3 vWorldPos;
 out vec3 vNormal;
 out vec2 vUV;
 out vec3 vLocalPos;   // position in the model's own space (for procedural coloring)
+out vec3 vLocalNormal; // normal in the model's own space (for triplanar texturing)
 
 void main()
 {
@@ -27,6 +28,7 @@ void main()
     vNormal = mat3(transpose(inverse(model))) * aNormal;
     vUV = aUV;
     vLocalPos = aPos;
+    vLocalNormal = aNormal;
 
     gl_Position = projection * view * worldPos;
 }

@@ -61,9 +61,19 @@ glm::vec3 rayDirection(double mouseX, double mouseY, int width, int height,
     //        at the start: about (0, 0, -1)). Remove the print afterwards.
     // ---------------------------------------------------------------------
 
-    (void)mouseX; (void)mouseY; (void)width; (void)height;   // remove when you use them
-    (void)projection; (void)view;
-    return glm::vec3(0.0f, 0.0f, -1.0f);
+
+    float x = 2.0f * static_cast<float>(mouseX) / width - 1.0f;
+    float y = 1.0f - 2.0f * static_cast<float>(mouseY) / height;
+
+    glm::vec4 clip(x, y, -1.0f, 1.0f);
+
+    glm::vec4 eye = glm::inverse(projection) * clip;
+    eye = glm::vec4(eye.x, eye.y, -1.0f, 0.0f);
+
+    glm::vec3 world = glm::vec3(glm::inverse(view) * eye);
+
+    return glm::normalize(world);
+
 }
 
 bool hitBox(const Ray& ray, const AABB& box, float& distance)
@@ -94,9 +104,39 @@ bool hitBox(const Ray& ray, const AABB& box, float& distance)
     // Check: done together with C-5 below.
     // ---------------------------------------------------------------------
 
-    (void)ray; (void)box;   // remove when you use them
-    distance = 0.0f;
-    return false;
+    float tEnter = -1e30f;
+    float tLeave = 1e30f;
+
+    for (int a = 0; a < 3; ++a)
+    {
+        if (ray.direction[a] == 0.0f)
+        {
+            if (ray.origin[a] < box.min[a] ||
+                ray.origin[a] > box.max[a])
+                return false;
+
+            continue;
+        }
+
+        float t1 = (box.min[a] - ray.origin[a]) /
+            ray.direction[a];
+
+        float t2 = (box.max[a] - ray.origin[a]) /
+            ray.direction[a];
+
+        tEnter = glm::max(tEnter, glm::min(t1, t2));
+        tLeave = glm::min(tLeave, glm::max(t1, t2));
+
+        if (tEnter > tLeave)
+            return false;
+    }
+
+    if (tLeave < 0.0f)
+        return false;
+
+    distance = (tEnter >= 0.0f) ? tEnter : tLeave;
+
+    return true;
 }
 
 int closestHit(const Ray& ray, const std::vector<AABB>& boxes)
@@ -120,8 +160,21 @@ int closestHit(const Ray& ray, const std::vector<AABB>& boxes)
     //        the same line: the FRONT one is chosen.
     // ---------------------------------------------------------------------
 
-    (void)ray; (void)boxes;   // remove when you use them
-    return -1;
+    int best = -1;
+    float bestDistance = 1e30f;
+
+    for (int i = 0; i < static_cast<int>(boxes.size()); ++i)
+    {
+        float d;
+
+        if (hitBox(ray, boxes[i], d) && d < bestDistance)
+        {
+            best = i;
+            bestDistance = d;
+        }
+    }
+
+    return best;
 }
 
 } // namespace picking
