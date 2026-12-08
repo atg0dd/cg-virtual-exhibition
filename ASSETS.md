@@ -16,4 +16,6 @@
 | Marble005 (1K, Color) → `assets/textures/marble_color.jpg` | https://ambientcg.com/view?id=Marble005 | CC0 1.0 | Stanford Bunny (triplanar) |
 | Metal048C (1K, Color) → `assets/textures/gold_color.jpg` | https://ambientcg.com/view?id=Metal048C | CC0 1.0 | Stanford Dragon (triplanar) |
 | Marble012 (1K, Color) → `assets/textures/marble_grey_color.jpg` | https://ambientcg.com/view?id=Marble012 | CC0 1.0 | Blender Suzanne (triplanar) |
+| Spot texture → `assets/textures/spot_texture.png` (1024 x 1024) | Keenan Crane's 3D Model Repository: https://www.cs.cmu.edu/~kmcrane/Projects/ModelRepository/ (`spot.zip`, file `spot_texture.png`) | CC0 1.0 (public domain) | Spot the Cow (UV mapped) |
+| Timeline, title sign and nameplates → `assets/textures/timeline.png`, `title.png`, `label_*.png` | Made for this project, drawn by `tools/make_panels.py` (Pillow); text set in Avenir Next (macOS system font); no outside pictures | Our own work | Left wall timeline, back wall title, pedestal nameplates |
 | stb_image.h v2.30 → `external/stb/` | https://github.com/nothings/stb | Public domain / MIT | Loading JPG/PNG textures |

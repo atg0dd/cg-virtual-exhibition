@@ -30,6 +30,8 @@
 
 #include "Room.h"
 
+#include <cmath>
+
 namespace room {
 
 std::vector<SceneObject> buildRoom()
@@ -134,6 +136,36 @@ parts.push_back(leftBaseboard);
 SceneObject rightBaseboard = leftBaseboard;
 rightBaseboard.transform.position.x = 7.885f;
 parts.push_back(rightBaseboard);
+
+// Decorative computer graphics wall artwork
+const float artX = WIDTH / 2.0f - WALL_THICKNESS / 2.0f - 0.06f;
+
+// Main dark background
+SceneObject art;
+art.transform.position = glm::vec3(artX, 2.4f, 0.0f);
+art.transform.scale = glm::vec3(0.08f, 2.0f, 3.8f);
+art.material.color = glm::vec3(0.12f, 0.13f, 0.16f);
+art.material.shininess = 12.0f;
+parts.push_back(art);
+
+// Decorative geometric forms
+SceneObject shape1;
+shape1.transform.position = glm::vec3(artX - 0.06f, 2.5f, -1.1f);
+shape1.transform.scale = glm::vec3(0.12f, 1.1f, 0.8f);
+shape1.material.color = glm::vec3(0.75f, 0.48f, 0.30f);
+parts.push_back(shape1);
+
+SceneObject shape2;
+shape2.transform.position = glm::vec3(artX - 0.06f, 2.5f, 0.0f);
+shape2.transform.scale = glm::vec3(0.12f, 1.4f, 0.8f);
+shape2.material.color = glm::vec3(0.75f, 0.78f, 0.82f);
+parts.push_back(shape2);
+
+SceneObject shape3;
+shape3.transform.position = glm::vec3(artX - 0.06f, 2.5f, 1.1f);
+shape3.transform.scale = glm::vec3(0.12f, 1.0f, 0.8f);
+shape3.material.color = glm::vec3(0.70f, 0.35f, 0.25f);
+parts.push_back(shape3);
     return parts;
 }
 
@@ -171,6 +203,7 @@ std::vector<SceneObject> buildPedestals(const std::vector<Exhibit>& exhibits)
     // ---------------------------------------------------------------------
 
 
+    
     for (const Exhibit& e : exhibits)
     {
         float height = e.transform.position.y;
@@ -178,8 +211,8 @@ std::vector<SceneObject> buildPedestals(const std::vector<Exhibit>& exhibits)
         if (height <= 0.0f)
             continue;
 
+        // Main ivory pedestal
         SceneObject p;
-
         p.transform.position = glm::vec3(
             e.transform.position.x,
             height / 2.0f,
@@ -196,8 +229,26 @@ std::vector<SceneObject> buildPedestals(const std::vector<Exhibit>& exhibits)
         p.material.shininess = 16.0f;
 
         pedestals.push_back(p);
-    }
 
+        // Dark nameplate on the side that faces the middle of the room
+        // (the +-x or +-z side, whichever points more toward the center)
+        const float halfWidth = 0.5f * p.transform.scale.x;
+        const float out = halfWidth + 0.0125f;   // half the plaque's thickness sticks out
+        glm::vec3 side(0.0f, 0.0f, 1.0f);
+        if (std::abs(e.transform.position.x) > std::abs(e.transform.position.z))
+            side = glm::vec3(e.transform.position.x > 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f);
+        else if (e.transform.position.z > 0.0f)
+            side = glm::vec3(0.0f, 0.0f, -1.0f);
+
+        SceneObject plaque;
+        plaque.transform.position = glm::vec3(e.transform.position.x, height * 0.72f, e.transform.position.z) + side * out;
+        plaque.transform.rotation.y = glm::degrees(std::atan2(side.x, side.z));   // its +z face looks along 'side'
+        plaque.transform.scale = glm::vec3(0.52f, 0.14f, 0.025f);
+        plaque.material.color = glm::vec3(0.035f, 0.035f, 0.04f);
+        plaque.material.shininess = 8.0f;
+        plaque.frontImage = e.label;             // the exhibit's name and year, if it has a label picture
+        pedestals.push_back(plaque);
+    }
 
     return pedestals;
 }

@@ -37,6 +37,7 @@ struct Material
 {
     glm::vec3 color{0.8f};      // RGB, each 0..1
     float shininess = 32.0f;    // bigger = smaller, sharper highlight (8 = matte, 128 = polished)
+    float specular = 1.0f;      // highlight strength: 0 = none (paper, prints), 1 = normal
     bool rainbow = false;       // color computed in the shader from the surface position (ignores 'color')
     float metallic = 0.0f;      // 0 = plastic/paint (white highlight), 1 = metal (highlight takes the color, little diffuse)
     float reflectivity = 0.0f;  // how much of the room it mirrors when facing you (edges reflect more: Fresnel)
@@ -69,8 +70,12 @@ struct Exhibit
     // e.g. "spot_texture.png" inside assets/textures/. Empty = plain material color.
     std::string textureFile;
 
+    // Optional picture for the nameplate on its pedestal (name, year), e.g. "label_teapot.png"
+    std::string labelFile;
+
     const Mesh* mesh = nullptr;       // set by App after loading; a placeholder cube if the file is missing
     const Texture* texture = nullptr; // set by App after loading textureFile; nullptr = not used
+    const Texture* label = nullptr;   // set by App after loading labelFile; nullptr = not used
 };
 
 // A flat picture hanging on a wall: the timeline, signs, labels  (Timeline.cpp, teammate D)
@@ -91,6 +96,7 @@ struct SceneObject
 {
     Transform transform;
     Material material;
+    const Texture* frontImage = nullptr;  // optional picture on the box's +z face (nameplates)
 };
 
 // The general room light (shines in every direction, gets weaker with distance)

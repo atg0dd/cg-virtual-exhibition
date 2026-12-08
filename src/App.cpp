@@ -122,6 +122,7 @@ void App::loadScene()
     {
         e.mesh = getMesh(e.modelFile);
         e.texture = getTexture(e.textureFile);
+        e.label = getTexture(e.labelFile);
     }
 
     // Pictures on the walls (Timeline.cpp)

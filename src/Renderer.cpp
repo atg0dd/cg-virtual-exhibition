@@ -249,7 +249,20 @@ void Renderer::drawSceneObjects(const Scene& scene, int selectedExhibit)
     m_shader.setFloat("floorNormal", 0.0f);
 
     for (const SceneObject& obj : scene.pedestals)
+    {
         drawObject(*m_cube, obj.transform, obj.material, false);
+        if (obj.frontImage)
+        {
+            // The picture is a 1 x 1 quad facing +z: push it just past the box's front face
+            // (z = 0.5 in the box's own space) and let the box's scale stretch it to size.
+            const glm::mat4 model = glm::translate(obj.transform.matrix(), glm::vec3(0.0f, 0.0f, 0.55f));
+            Material print;
+            print.color = glm::vec3(1.0f);
+            print.shininess = 4.0f;
+            print.specular = 0.05f;
+            drawObject(*m_quad, model, print, false, false, obj.frontImage);
+        }
+    }
 
     for (int i = 0; i < static_cast<int>(scene.exhibits.size()); ++i)
     {
@@ -266,6 +279,7 @@ void Renderer::drawSceneObjects(const Scene& scene, int selectedExhibit)
         Material matte;
         matte.color = panel.color;
         matte.shininess = 4.0f;
+        matte.specular = 0.05f;   // printed paper: almost no glare, so the text stays readable
         drawObject(*m_quad, t, matte, false, false, panel.texture);
     }
 
@@ -445,6 +459,7 @@ void Renderer::drawObject(const Mesh& mesh, const glm::mat4& model, const Materi
     m_shader.setFloat("emissive", emissive ? 1.0f : 0.0f);
     m_shader.setFloat("rainbow", material.rainbow ? 1.0f : 0.0f);
     m_shader.setFloat("metallic", material.metallic);
+    m_shader.setFloat("specularStrength", material.specular);
     m_shader.setFloat("reflectivity", material.reflectivity);
     m_shader.setFloat("triplanar", material.triplanar ? 1.0f : 0.0f);
     m_shader.setFloat("textureScale", material.textureScale);
