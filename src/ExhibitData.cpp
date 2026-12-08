@@ -153,7 +153,7 @@ std::vector<Exhibit> createExhibits()
     spot.modelFile = "spot.obj";
 
     spot.transform.position = glm::vec3(5.0f, 1.0f, 2.0f);
-    spot.transform.rotation = glm::vec3(0.0f, -110.0f, 0.0f);
+    spot.transform.rotation = glm::vec3(0.0f, 70.0f, 0.0f);   // the cow faces +x in its file
     spot.transform.scale = glm::vec3(1.0f);
 
     spot.material.color = glm::vec3(0.80f, 0.80f, 0.85f);
