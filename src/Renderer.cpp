@@ -249,7 +249,20 @@ void Renderer::drawSceneObjects(const Scene& scene, int selectedExhibit)
     m_shader.setFloat("floorNormal", 0.0f);
 
     for (const SceneObject& obj : scene.pedestals)
+    {
         drawObject(*m_cube, obj.transform, obj.material, false);
+        if (obj.frontImage)
+        {
+            // The picture is a 1 x 1 quad facing +z: push it just past the box's front face
+            // (z = 0.5 in the box's own space) and let the box's scale stretch it to size.
+            const glm::mat4 model = glm::translate(obj.transform.matrix(), glm::vec3(0.0f, 0.0f, 0.55f));
+            Material print;
+            print.color = glm::vec3(1.0f);
+            print.shininess = 4.0f;
+            print.specular = 0.05f;
+            drawObject(*m_quad, model, print, false, false, obj.frontImage);
+        }
+    }
 
     for (int i = 0; i < static_cast<int>(scene.exhibits.size()); ++i)
     {

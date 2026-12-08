@@ -70,8 +70,12 @@ struct Exhibit
     // e.g. "spot_texture.png" inside assets/textures/. Empty = plain material color.
     std::string textureFile;
 
+    // Optional picture for the nameplate on its pedestal (name, year), e.g. "label_teapot.png"
+    std::string labelFile;
+
     const Mesh* mesh = nullptr;       // set by App after loading; a placeholder cube if the file is missing
     const Texture* texture = nullptr; // set by App after loading textureFile; nullptr = not used
+    const Texture* label = nullptr;   // set by App after loading labelFile; nullptr = not used
 };
 
 // A flat picture hanging on a wall: the timeline, signs, labels  (Timeline.cpp, teammate D)
@@ -92,6 +96,7 @@ struct SceneObject
 {
     Transform transform;
     Material material;
+    const Texture* frontImage = nullptr;  // optional picture on the box's +z face (nameplates)
 };
 
 // The general room light (shines in every direction, gets weaker with distance)
