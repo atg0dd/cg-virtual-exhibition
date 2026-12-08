@@ -35,6 +35,7 @@ std::vector<Exhibit> createExhibits()
     // ---------------------------------------------------------------------
     Exhibit teapot;
     teapot.modelFile = "teapot.obj";
+    teapot.labelFile = "label_teapot.png";                 // nameplate on the pedestal
 
     // position = TOP of the pedestal: x, y (pedestal height), z.
     // The room is 16 m wide (x: -8..8) and 12 m deep (z: -6..6),
@@ -63,6 +64,7 @@ std::vector<Exhibit> createExhibits()
 // ---------------------------------------------------------------------
     Exhibit bunny;
     bunny.modelFile = "bunny.obj";
+    bunny.labelFile = "label_bunny.png";                 // nameplate on the pedestal
 
     bunny.transform.position = glm::vec3(-5.0f, 1.0f, -4.0f);
     bunny.transform.rotation = glm::vec3(0.0f, 50.0f, 0.0f);
@@ -91,6 +93,7 @@ std::vector<Exhibit> createExhibits()
     // ---------------------------------------------------------------------
     Exhibit dragon;
     dragon.modelFile = "dragon.obj";
+    dragon.labelFile = "label_dragon.png";                 // nameplate on the pedestal
 
     dragon.transform.position = glm::vec3(5.0f, 1.0f, -4.0f);
     dragon.transform.rotation = glm::vec3(0.0f, -50.0f, 0.0f);
@@ -122,6 +125,7 @@ std::vector<Exhibit> createExhibits()
     // ---------------------------------------------------------------------
     Exhibit suzanne;
     suzanne.modelFile = "suzanne.obj";
+    suzanne.labelFile = "label_suzanne.png";                 // nameplate on the pedestal
 
     suzanne.transform.position = glm::vec3(-5.0f, 1.0f, 2.0f);
     suzanne.transform.rotation = glm::vec3(0.0f, 110.0f, 0.0f);
@@ -151,6 +155,7 @@ std::vector<Exhibit> createExhibits()
     // ---------------------------------------------------------------------
     Exhibit spot;
     spot.modelFile = "spot.obj";
+    spot.labelFile = "label_spot.png";                 // nameplate on the pedestal
 
     spot.transform.position = glm::vec3(5.0f, 1.0f, 2.0f);
     spot.transform.rotation = glm::vec3(0.0f, 70.0f, 0.0f);   // the cow faces +x in its file

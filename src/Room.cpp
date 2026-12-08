@@ -242,10 +242,11 @@ std::vector<SceneObject> buildPedestals(const std::vector<Exhibit>& exhibits)
 
         SceneObject plaque;
         plaque.transform.position = glm::vec3(e.transform.position.x, height * 0.72f, e.transform.position.z) + side * out;
-        plaque.transform.rotation.y = side.x != 0.0f ? 90.0f : 0.0f;
+        plaque.transform.rotation.y = glm::degrees(std::atan2(side.x, side.z));   // its +z face looks along 'side'
         plaque.transform.scale = glm::vec3(0.52f, 0.14f, 0.025f);
         plaque.material.color = glm::vec3(0.035f, 0.035f, 0.04f);
         plaque.material.shininess = 8.0f;
+        plaque.frontImage = e.label;             // the exhibit's name and year, if it has a label picture
         pedestals.push_back(plaque);
     }
 

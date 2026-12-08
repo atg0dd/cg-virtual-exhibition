@@ -1,4 +1,5 @@
-"""Draws the wall pictures: timeline.png (2400x600) and title.png (2000x300).
+"""Draws the wall pictures: timeline.png (2400x600), title.png (2000x300) and the
+pedestal nameplates label_*.png (780x210).
 
 Usage (needs Pillow, macOS fonts):  python3 tools/make_panels.py assets/textures
 """
@@ -85,3 +86,21 @@ d.text((W // 2, 128 * S), 'Museum of Computer Graphics History', font=font(92 * 
 d.line([W // 2 - 260 * S, 196 * S, W // 2 + 260 * S, 196 * S], fill=gold, width=3 * S)
 d.text((W // 2, 238 * S), 'FROM SKETCHPAD TO SPOT THE COW', font=font(34 * S, MEDIUM), fill=(196, 170, 120), anchor='mm')
 img.resize((W // S, H // S), Image.LANCZOS).save(f'{OUT}/title.png', optimize=True)
+
+# ---------------------------------------------------------------- nameplates
+# One per exhibit, for the 0.52 x 0.14 m plaque on its pedestal (same 26 : 7 shape)
+labels = [
+    ('teapot', 'Utah Teapot', '1975  ·  Martin Newell'),
+    ('bunny', 'Stanford Bunny', '1994  ·  Greg Turk & Marc Levoy'),
+    ('dragon', 'Stanford Dragon', '1996  ·  Stanford Graphics Lab'),
+    ('suzanne', 'Blender Suzanne', '2002  ·  Willem-Paul van Overbruggen'),
+    ('spot', 'Spot the Cow', '2012  ·  Keenan Crane'),
+]
+W, H = 780 * S, 210 * S
+for key, title, line in labels:
+    img = Image.new('RGB', (W, H), (16, 16, 18))
+    d = ImageDraw.Draw(img)
+    d.rectangle([8 * S, 8 * S, W - 8 * S, H - 8 * S], outline=(150, 112, 50), width=2 * S)
+    d.text((W // 2, 88 * S), title, font=font(66 * S, DEMI), fill=(242, 236, 224), anchor='mm')
+    d.text((W // 2, 152 * S), line, font=font(34 * S, MEDIUM), fill=(206, 172, 112), anchor='mm')
+    img.resize((W // S, H // S), Image.LANCZOS).save(f'{OUT}/label_{key}.png', optimize=True)
