@@ -37,6 +37,7 @@ struct Material
 {
     glm::vec3 color{0.8f};      // RGB, each 0..1
     float shininess = 32.0f;    // bigger = smaller, sharper highlight (8 = matte, 128 = polished)
+    float specular = 1.0f;      // highlight strength: 0 = none (paper, prints), 1 = normal
     bool rainbow = false;       // color computed in the shader from the surface position (ignores 'color')
     float metallic = 0.0f;      // 0 = plastic/paint (white highlight), 1 = metal (highlight takes the color, little diffuse)
     float reflectivity = 0.0f;  // how much of the room it mirrors when facing you (edges reflect more: Fresnel)

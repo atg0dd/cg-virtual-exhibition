@@ -17,6 +17,7 @@ uniform float shininess;
 uniform float highlight;   // 1.0 for the exhibit selected in the GUI, else 0.0
 uniform float emissive;    // 1.0 = glows by itself (lamp fixtures), lighting is skipped
 uniform float rainbow;     // 1.0 = color comes from the surface position instead of objectColor
+uniform float specularStrength;   // 0 = no highlight (matte print), 1 = normal
 uniform float metallic;    // 0 = white highlight (plastic), 1 = colored highlight, weak diffuse (metal)
 uniform float reflectivity; // 0 = no mirror image; how much of the room it reflects head-on
 
@@ -134,7 +135,7 @@ vec3 phong(vec3 N, vec3 V, vec3 L, vec3 color, vec3 albedo)
     // Metals reflect light in their own color and scatter little of it diffusely
     vec3 diffuseColor = albedo * (1.0 - 0.75 * metallic);
     vec3 specColor = mix(vec3(0.5), albedo * 1.5, metallic);
-    return (diff * diffuseColor + spec * specColor) * color;
+    return (diff * diffuseColor + spec * specularStrength * specColor) * color;
 }
 
 void main()

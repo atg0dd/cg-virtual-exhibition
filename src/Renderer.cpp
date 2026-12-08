@@ -266,6 +266,7 @@ void Renderer::drawSceneObjects(const Scene& scene, int selectedExhibit)
         Material matte;
         matte.color = panel.color;
         matte.shininess = 4.0f;
+        matte.specular = 0.05f;   // printed paper: almost no glare, so the text stays readable
         drawObject(*m_quad, t, matte, false, false, panel.texture);
     }
 
@@ -445,6 +446,7 @@ void Renderer::drawObject(const Mesh& mesh, const glm::mat4& model, const Materi
     m_shader.setFloat("emissive", emissive ? 1.0f : 0.0f);
     m_shader.setFloat("rainbow", material.rainbow ? 1.0f : 0.0f);
     m_shader.setFloat("metallic", material.metallic);
+    m_shader.setFloat("specularStrength", material.specular);
     m_shader.setFloat("reflectivity", material.reflectivity);
     m_shader.setFloat("triplanar", material.triplanar ? 1.0f : 0.0f);
     m_shader.setFloat("textureScale", material.textureScale);
