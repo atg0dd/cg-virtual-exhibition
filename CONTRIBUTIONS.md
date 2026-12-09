@@ -1,8 +1,9 @@
 # Contributions
 
 Each member's work, taken from the commit history (`git log --author=...`).
-Teammate tasks were set up by Bayasgalan as task files (header + TODOs with hints,
-already wired into the engine); each teammate implemented the TODOs in their file.
+Teammate tasks were set up by Bayasgalan as task files (a description and a step list,
+already wired into the engine); each teammate implemented their file, and every change
+went through a pull request and review before merging.
 
 ## Bayasgalan Erdenebat - team lead, rendering engine
 
