@@ -93,3 +93,6 @@ Or open the folder in Visual Studio (File > Open > Folder), pick `exhibition.exe
 - Who did what: [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md)
 - Asset sources and licenses: [`ASSETS.md`](ASSETS.md)
 - Generative AI usage: [`AI_USAGE.md`](AI_USAGE.md)
+
+## License
+Our code is released under the [MIT License](LICENSE). The 3D models and textures in `assets/` are not ours: they keep their own licenses, listed with their sources in [`ASSETS.md`](ASSETS.md). Libraries in `external/` and the ones downloaded by CMake keep their own licenses too.
