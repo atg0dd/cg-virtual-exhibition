@@ -211,7 +211,7 @@ void App::onMouseClick()
     ray.direction = picking::rayDirection(mouseX, mouseY, width, height,
                                           m_camera.projectionMatrix(aspect), m_camera.viewMatrix());
 
-    const int hit = picking::closestHit(ray, m_exhibitBoxes);   // Picking.cpp (teammate C)
+    const int hit = picking::closestHit(ray, m_exhibitBoxes);   // Picking.cpp
     if (hit >= 0 && hit < static_cast<int>(m_scene.exhibits.size()))
         m_selected = hit;
 }
@@ -301,7 +301,7 @@ void App::processInput(float deltaTime)
     p.z = glm::clamp(p.z, -room::DEPTH * 0.5f + margin, room::DEPTH * 0.5f - margin);
     p.y = glm::clamp(p.y, 0.3f, room::HEIGHT - margin);
 
-    // Don't walk through pedestals and exhibits (Collision.cpp, teammate C)
+    // Don't walk through pedestals and exhibits (Collision.cpp)
     p = collision::pushOut(p, margin, m_exhibitBoxes);
 }
 

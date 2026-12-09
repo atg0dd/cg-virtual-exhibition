@@ -13,10 +13,10 @@ constexpr float DEPTH = 12.0f;
 constexpr float HEIGHT = 4.0f;
 constexpr float WALL_THICKNESS = 0.2f;
 
-// Floor, 4 walls, ceiling                         (Room.cpp, teammate A)
+// Floor, 4 walls, ceiling                         (Room.cpp)
 std::vector<SceneObject> buildRoom();
 
-// One pedestal under every exhibit                (Room.cpp, teammate A)
+// One pedestal under every exhibit                (Room.cpp)
 std::vector<SceneObject> buildPedestals(const std::vector<Exhibit>& exhibits);
 
 } // namespace room

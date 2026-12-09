@@ -1,22 +1,5 @@
 // ============================================================================
-//  GuiPanels.cpp  -  TEAMMATE B: info card + help window
-// ============================================================================
-//
-//  Same branch as ExhibitData.cpp (feature/exhibit-content).
-//  Do TODO(B-1) in ExhibitData.cpp first, so you have text to display.
-//
-//  ImGui in 30 seconds - each call adds one line/widget to the current window:
-//      ImGui::Begin("Window title");  ...widgets...  ImGui::End();
-//      ImGui::Text("Year: %d", 1975);              // printf-style: %d int, %s text, %.2f float
-//      ImGui::TextWrapped("%s", longText.c_str()); // wraps at the window edge
-//      ImGui::TextDisabled("grey text");
-//      ImGui::SeparatorText("Section title");      // line with a title
-//      ImGui::Separator();                         // plain line
-//      ImGui::BulletText("a bullet point");
-//  std::string must be passed as  .c_str()  to %s.
-//
-//  Live demo of every widget: temporarily add  ImGui::ShowDemoWindow();
-//  in drawHelpWindow, run, and browse it. Remove it afterwards.
+//  GuiPanels.cpp  -  exhibit info card and help window
 // ============================================================================
 
 #include "Gui.h"
@@ -38,20 +21,10 @@ void drawExhibitInfo(const Exhibit& exhibit)
     ImGui::SetNextWindowSizeConstraints(ImVec2(380, 0), ImVec2(380, FLT_MAX));
     ImGui::Begin("Exhibit", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
-    // EXAMPLE (done for you): the title
+    // Title
     ImGui::SeparatorText(exhibit.info.title.c_str());
 
-    // ---------------------------------------------------------------------
-    // TODO(B-2): show the rest of the exhibit's info.
-    //     - year and creator on one line each, e.g.  "1975  -  Martin Newell, ..."
-    //       (exhibit.info.year is an int -> %d,  creator is a std::string -> %s + .c_str())
-    //     - an empty line:            ImGui::Spacing();
-    //     - the description, wrapped: ImGui::TextWrapped(...)
-    //     - Bonus: a grey line at the bottom with the model file name
-    //       (exhibit.modelFile) and how to select others: "Press 1-5 to switch"
-    //
-    // Check: press 1..5, the card changes and long text wraps nicely.
-    // ---------------------------------------------------------------------
+    // Year, creator and the wrapped description
     if (exhibit.info.year > 0)
         ImGui::Text("Year: %d", exhibit.info.year);
     else
@@ -67,7 +40,6 @@ void drawExhibitInfo(const Exhibit& exhibit)
     ImGui::TextDisabled("Model: %s", exhibit.modelFile.c_str());
     ImGui::TextDisabled("Press 1-6 to switch exhibits");
 
-
     ImGui::End();
 }
 
@@ -82,21 +54,9 @@ void drawHelpWindow(bool* open)
 
     ImGui::SeparatorText("Controls");
 
-    // EXAMPLE (done for you): first control
     ImGui::BulletText("W A S D  -  walk");
 
-    // ---------------------------------------------------------------------
-    // TODO(B-3): list ALL the other controls. Find them yourself in
-    //     src/App.cpp  ->  functions  App::onKey  and  App::processInput
-    //     (look for GLFW_KEY_... and GLFW_MOUSE_BUTTON_...).
-    //     There are: looking around, up/down, running, selecting exhibits,
-    //     help, hiding the UI, quitting.
-    //
-    //     Then add a second section  ImGui::SeparatorText("About")
-    //     with the project name, course, and the 3 team members.
-    //
-    // Check: press H to hide/show the window; every listed key really works.
-    // ---------------------------------------------------------------------
+    // Every other control (see App::onKey and App::processInput), then credits
     ImGui::BulletText("Arrow keys  -  Turn / look up and down");
     ImGui::BulletText("M  -  Mouse-look mode on / off");
     ImGui::BulletText("E / Q  -  Move up / down");
@@ -117,7 +77,6 @@ void drawHelpWindow(bool* open)
     ImGui::BulletText("Bayasgalan");
     ImGui::BulletText("Bat-Erdene");
     ImGui::BulletText("Enkhjin");
-
 
     ImGui::End();
 }
