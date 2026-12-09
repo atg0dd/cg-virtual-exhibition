@@ -7,7 +7,7 @@ struct GLFWwindow;
 
 // ImGui user interface.
 //   Gui.cpp       - setup + control panel (core)
-//   GuiPanels.cpp - exhibit info card + help window (teammate B)
+//   GuiPanels.cpp - exhibit info card + help window
 namespace gui {
 
 void init(GLFWwindow* window);
@@ -26,7 +26,7 @@ void setMouseEnabled(bool enabled);
 // FPS, camera, light, exhibit selection + transform/material editing
 void drawControlPanel(Scene& scene, Camera& camera, int& selectedExhibit, bool& showHelp);
 
-// --- GuiPanels.cpp (teammate B) ---
+// --- GuiPanels.cpp ---
 void drawExhibitInfo(const Exhibit& exhibit);
 void drawHelpWindow(bool* open);
 

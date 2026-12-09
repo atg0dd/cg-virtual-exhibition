@@ -1,7 +1,7 @@
 #pragma once
 
 // Plain data that describes the exhibition. No OpenGL code lives here:
-// the Renderer reads these structs, the Gui edits them, and the teammate
+// the Renderer reads these structs, the Gui edits them, and the content
 // files (Room.cpp, ExhibitData.cpp) fill them in.
 
 #include <string>
@@ -78,7 +78,7 @@ struct Exhibit
     const Texture* label = nullptr;   // set by App after loading labelFile; nullptr = not used
 };
 
-// A flat picture hanging on a wall: the timeline, signs, labels  (Timeline.cpp, teammate D)
+// A flat picture hanging on a wall: the timeline, signs, labels  (Timeline.cpp)
 // Drawn as a 1 x 1 square in the XY plane that faces +Z, then
 // stretched by transform.scale (x = width, y = height; z is ignored),
 // turned by transform.rotation and moved to transform.position (its CENTER).

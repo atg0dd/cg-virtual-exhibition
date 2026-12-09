@@ -14,7 +14,7 @@ struct Ray
     glm::vec3 direction{0.0f, 0.0f, -1.0f};   // unit length
 };
 
-// Click an exhibit with the mouse to select it   (Picking.cpp, teammate C)
+// Click an exhibit with the mouse to select it   (Picking.cpp)
 namespace picking {
 
 // The ray that starts at the camera and goes through the pixel under the mouse.

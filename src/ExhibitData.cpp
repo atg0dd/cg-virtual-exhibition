@@ -1,27 +1,12 @@
 // ============================================================================
-//  ExhibitData.cpp  -  TEAMMATE B: "Fill the museum"
-// ============================================================================
+//  ExhibitData.cpp  -  the exhibits of the museum
 //
-//  Goal: describe every exhibit: which model, where it stands, its material,
-//  and the history text shown on the info card (GuiPanels.cpp).
+//  For every exhibit: the model file, where it stands, its material, and the
+//  title, year, creator and history text shown on the info card.
 //
-//  How to work:
-//      git checkout main && git pull && git checkout -b feature/exhibit-content
-//      Do the TODOs in order. Rebuild + run after each one.
-//      Commit after each TODO, push, open a Pull Request.
-//
-//  Tasks (this file):
-//      TODO(B-1)  4 more exhibits
-//  Tasks (GuiPanels.cpp):
-//      TODO(B-2)  exhibit info card
-//      TODO(B-3)  help window
-//
-//  Notes:
-//    - Model files come from teammate A (assets/models/). Until a file
-//      exists, that exhibit is drawn as a cube - that's fine, keep going.
-//    - Use ONLY plain English letters in strings (no e-acute, no Korean,
-//      no curly quotes) - the default ImGui font can't show them.
-//    - Keys 1..5 in the program select exhibits in the order of this list.
+//  Strings use plain ASCII only: the default ImGui font has no glyphs for
+//  accented letters, Korean or curly quotes.
+//  Keys 1-9 select the exhibits in the order of this list.
 // ============================================================================
 
 #include "ExhibitData.h"
@@ -30,9 +15,7 @@ std::vector<Exhibit> createExhibits()
 {
     std::vector<Exhibit> list;
 
-    // ---------------------------------------------------------------------
-    // EXAMPLE (done for you): the Utah Teapot, center of the back wall.
-    // ---------------------------------------------------------------------
+    // The Utah Teapot, center of the back wall
     Exhibit teapot;
     teapot.modelFile = "teapot.obj";
     teapot.labelFile = "label_teapot.png";                 // nameplate on the pedestal
@@ -87,7 +70,6 @@ std::vector<Exhibit> createExhibits()
 
     list.push_back(bunny);
 
-
     // ---------------------------------------------------------------------
     // EXHIBIT 3: Stanford Dragon
     // ---------------------------------------------------------------------
@@ -119,7 +101,6 @@ std::vector<Exhibit> createExhibits()
 
     list.push_back(dragon);
 
-
     // ---------------------------------------------------------------------
     // EXHIBIT 4: Blender Suzanne
     // ---------------------------------------------------------------------
@@ -149,7 +130,6 @@ std::vector<Exhibit> createExhibits()
 
     list.push_back(suzanne);
 
-
     // ---------------------------------------------------------------------
     // EXHIBIT 5: Spot the Cow
     // ---------------------------------------------------------------------
@@ -174,30 +154,6 @@ std::vector<Exhibit> createExhibits()
         "It is a friendly example of how 3D models can be used to test geometry algorithms.";
 
     list.push_back(spot);
-
-    // ---------------------------------------------------------------------
-    // TODO(B-1): add 4 more exhibits by copying the block above.
-    //
-    //   model file      suggested position (x, y, z)    find out
-    //   bunny.obj       (-5.0, 1.0, -4.0)               Stanford Bunny  - year? who scanned it? how?
-    //   dragon.obj      ( 5.0, 1.0, -4.0)               Stanford Dragon - year? why so many triangles?
-    //   suzanne.obj     (-5.0, 1.0,  2.0)               Blender Suzanne - year? why a monkey?
-    //   spot.obj        ( 5.0, 1.0,  2.0)               Spot the cow    - year? who made it? why a cow?
-    //
-    //   For each one choose:
-    //     - rotation.y so it faces the room center
-    //     - scale (0.6 .. 1.2 looks good)
-    //     - a material: color (r, g, b each 0..1) and shininess
-    //       (8 = clay/matte, 32 = plastic, 128 = polished metal/porcelain)
-    //     - title, year, creator, and a 2-4 sentence description in your own words
-    //
-    //   Tip: give each variable its own name (bunny, dragon, ...), and don't
-    //        forget list.push_back(...) at the end of each block.
-    //
-    // Check: run the program, press 1..5. The Control Panel's "Selected" box
-    //        shows your titles, and the selected exhibit glows slightly.
-    // ---------------------------------------------------------------------
-
 
     return list;
 }

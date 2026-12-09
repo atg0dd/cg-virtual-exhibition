@@ -14,7 +14,7 @@ struct AABB
     glm::vec3 max{0.0f};   // corner with the largest x, y, z
 };
 
-// Keeps the visitor from walking through pedestals and exhibits   (Collision.cpp, teammate C)
+// Keeps the visitor from walking through pedestals and exhibits   (Collision.cpp)
 namespace collision {
 
 // One box per exhibit (pedestal + the model standing on it), in the SAME ORDER
