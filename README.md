@@ -2,6 +2,8 @@
 
 Interactive 3D Virtual Exhibition - Computer Graphics final project (Hanyang University ERICA, 2026-2)
 
+![The exhibition hall, rendered in real time by our OpenGL engine](docs/screenshot.jpg)
+
 ## Team
 | Member | Role | Work |
 |---|---|---|
